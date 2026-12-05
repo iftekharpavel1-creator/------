@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>সখী MVP demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, warm — a working product shown at a Government/UN hackathon.
+   IDEA: a presenter console — one field-worker phone in the middle, the linked systems around it, the loop closing step by step.
+   PICTURE: the live phone + linked view; the case photo and its সখী kit beside them.
+   COLOUR and TYPE: UNFPA orange leads, UNFPA blue supports, green/amber/red only for risk flags; Hind Siliguri (Bangla + Latin), Baloo Da 2 for the সখী wordmark.
+   LAYOUT: case rail | phone | linked view; dashboard and kits below; stacks on narrow screens. Bangla / English switch covers every screen. */
+:root{color-scheme:light dark;--bg:light-dark(#FBF7F2,#16120F);--ink:light-dark(#221A14,#F3ECE4);--mut:light-dark(#6B5E53,#B9AB9E);--card:light-dark(#FFFFFF,#221C17);--soft:light-dark(#FFF3E3,#2C2219);--line:light-dark(#EADFD3,#3A3028);--or:#E38A15;--ord:light-dark(#A3560A,#F2A94E);--onor:light-dark(#FFFFFF,#1B130B);--bl:light-dark(#3571A4,#7FB0DC);--bls:light-dark(#E8F0F8,#1B2733);--g:light-dark(#2E7D4F,#5CC28A);--a:light-dark(#B86E00,#F1B13C);--r:light-dark(#C62828,#FF7468);--gs:light-dark(#E7F4EC,#17291F);--as:light-dark(#FFF1D6,#33270F);--rs:light-dark(#FDE7E5,#3A1A18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(2vw,14px)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}.d-g{background:var(--g)}.d-a{background:var(--a)}.d-r{background:var(--r)}.d-b{background:var(--bl)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--ink);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--or);color:#1B130B}
+.top .wrap{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;padding-block:12px}
+.logo{font:700 40px/1 "Baloo Da 2",sans-serif;color:#1B130B}
+.top h1{font-size:19px;font-weight:600}.top p{margin:0;font-size:14px}
+.top .sp{flex:1}
+.top .chip{background:#FFF3E3;color:#5A3305}
+.lang{display:flex;background:#FFF3E3;border-radius:99px;padding:3px}
+.lang button{border:0;background:none;padding:4px 16px;border-radius:99px;min-height:38px;color:#5A3305;font-weight:600}
+.lang button[aria-pressed=true]{background:#1B130B;color:#fff}
+.sys{background:var(--card);border-bottom:1px solid var(--line)}
+.sys .wrap{display:flex;gap:6px;flex-wrap:wrap;padding-block:8px;align-items:center}
+.sys b{font-size:13px;color:var(--mut);font-weight:500;margin-right:4px}
+.sys span{font-size:13px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut);transition:.25s}
+.sys span.on{background:var(--bl);color:#fff;border-color:var(--bl)}
+.sys i{color:var(--mut);font-style:normal}
+</style>
+<header class="top"><div class="wrap">
+  <div class="logo">সখী</div>
+  <div><h1 data-bn="নারী স্বাস্থ্য পাসপোর্ট ও রেফারেল নেটওয়ার্ক: MVP ডেমো">Women's health passport and referral network: MVP demo</h1><p data-bn="একটি মেয়ে। একটি স্বাস্থ্য-যাত্রা। আজীবন যত্ন। · বাংলাদেশ ই-হেলথ হ্যাকাথন ২০২৭">One girl. One health journey. Lifelong care. · Bangladesh e-Health Hackathon 2027</p></div>
+  <div class="sp"></div>
+  <span class="chip" data-bn="কাল্পনিক রোগী · নমুনা তথ্য">Fictional patients · sample data</span>
+  <div class="lang" role="group" aria-label="Language / ভাষা"><button data-l="bn" aria-pressed="true">বাংলা</button><button data-l="en" aria-pressed="false">English</button></div>
+</div></header>
+<nav class="sys" aria-label="Linked systems"><div class="wrap" id="sys"></div></nav>
+
+<style>
+.console{display:grid;grid-template-columns:280px 380px minmax(0,1fr);gap:18px;padding-block:18px;align-items:start}
+.rail h2{font-size:15px;color:var(--mut);font-weight:600;margin-bottom:8px}
+.cases{display:flex;flex-direction:column;gap:8px}
+.case{display:grid;grid-template-columns:28px minmax(0,1fr) 12px;gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);min-height:44px}
+.case:hover{border-color:var(--or)}
+.case.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or) inset;background:var(--soft)}
+.case .n{width:28px;height:28px;border-radius:50%;background:var(--or);color:#1B130B;font-weight:700;display:grid;place-items:center;font-size:14px}
+.case.done .n{background:var(--g);color:#fff}
+.case b{display:block;font-size:14.5px;font-weight:600;line-height:1.3}.case small{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.rail .note{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:1180px){.console{grid-template-columns:380px minmax(0,1fr)}.rail{grid-column:1/-1}.cases{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.case{flex:0 0 250px;scroll-snap-align:start}}
+@media(max-width:820px){.console{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap console">
+  <section class="rail" aria-label="Demo cases">
+    <h2 data-bn="ডেমো কেস, উপস্থাপনের ক্রমে">Demo cases, in run order</h2>
+    <div class="cases" id="cases"></div>
+    <p class="note" data-bn="কীবোর্ড: ← → ধাপ বদলান, ↑ ↓ কেস বদলান।">Keyboard: ← → move through steps, ↑ ↓ change case.</p>
+  </section>
+
+<style>
+.stage{display:flex;flex-direction:column;gap:12px;align-items:center}
+.steps{display:flex;gap:4px;width:100%;flex-wrap:wrap}
+.steps button{flex:1 1 auto;border:0;background:var(--line);color:var(--mut);font-size:12.5px;padding:6px;border-radius:8px;min-height:34px;line-height:1.15}
+.steps button.past{background:var(--soft);color:var(--ink)}
+.steps button.on{background:var(--ord);color:var(--onor);font-weight:600}
+.phone{width:min(360px,100%);height:640px;border-radius:38px;background:#1B130B;padding:10px;box-shadow:0 24px 50px -24px rgba(60,30,0,.45)}
+.scr{height:100%;border-radius:30px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;font-size:12px;padding:8px 18px 4px;background:var(--or);color:#1B130B;font-weight:600}
+.ah{background:var(--or);color:#1B130B;padding:4px 16px 12px;display:flex;align-items:flex-start;gap:8px}
+.ah>div{flex:1}.ah .t{font:700 22px/1.15 "Baloo Da 2","Hind Siliguri",sans-serif}.ah .s{font-size:13px}
+.lt{min-width:44px;border:1px solid #1B130B;background:#FFF3E3;color:#1B130B;border-radius:99px;font-size:12px;font-weight:700;padding:2px 10px;min-height:30px;flex:none}
+.pb{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.who{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.av{width:42px;height:42px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--ord);flex:none}
+.who b{display:block;line-height:1.25}.who small{color:var(--mut);font-size:13px;line-height:1.3;display:block}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.blk h4{margin:0 0 6px;font-size:14px}
+.rw{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0;border-top:1px dashed var(--line)}.rw:first-of-type{border-top:0}
+.rw span{flex:1}.rw em{font-style:normal;font-weight:600;text-align:right}
+.flag{border-radius:14px;padding:12px;font-size:14px}
+.flag b{display:block;font-size:18px}.f-g{background:var(--gs);border:2px solid var(--g)}.f-a{background:var(--as);border:2px solid var(--a)}.f-r{background:var(--rs);border:2px solid var(--r)}
+.flag ul,.blk ul{margin:6px 0 0;padding-left:18px}
+.act{background:var(--ord);color:var(--onor);border:0;border-radius:12px;padding:12px;font-weight:600;min-height:46px;width:100%}
+.act.red{background:var(--r);color:#fff}
+.nav{display:flex;justify-content:space-around;border-top:1px solid var(--line);background:var(--card);font-size:12.5px;color:var(--mut);padding:8px 0 10px}
+.nav span.on{color:var(--ord);font-weight:600}
+.ctrl{display:flex;gap:8px;width:min(360px,100%)}
+.ctrl button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+.ctrl button.nx{background:var(--ord);color:var(--onor);border-color:var(--ord)}
+@media(max-width:420px){.phone{height:600px}}
+</style>
+  <section class="stage" aria-label="Field app">
+    <div class="steps" id="steps"></div>
+    <div class="phone"><div class="scr">
+      <div class="sb"><span id="sbn"></span><span id="net"></span></div>
+      <div class="ah"><div id="ah"></div><button class="lt" id="lt" aria-label="Switch language"></button></div>
+      <div class="pb" id="pb"></div>
+      <div class="nav" id="nav"></div>
+    </div></div>
+    <div class="ctrl"><button id="prev"></button><button class="nx" id="next"></button></div>
+  </section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px}
+.say{background:var(--bls);border-left:4px solid var(--bl);border-radius:10px;padding:12px 14px;font-size:15.5px}
+.say b{display:block;font-size:13px;color:var(--bl)}
+.lv{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.lv .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.lv .hd b{font-size:15px}.lv .hd small{color:var(--mut);margin-left:auto;font-size:13px}
+.lv .bd{padding:14px;display:grid;gap:12px;animation:in .35s ease}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:560px){.two{grid-template-columns:minmax(0,1fr)}}
+.pane{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.pane h5{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:600}
+.pane ul{margin:0;padding-left:18px}
+.sms{background:var(--bls);border-radius:12px 12px 12px 2px;padding:8px 10px;font-size:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.ok{color:var(--g);font-weight:600}.no{color:var(--r);font-weight:600}
+.media{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+.media figure{margin:0;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.media img{display:block;width:100%;height:240px;object-fit:cover;object-position:top center}
+.media figcaption{font-size:13px;padding:6px 10px;color:var(--mut)}
+@media(max-width:560px){.media{grid-template-columns:minmax(0,1fr)}}
+.tl{display:flex;gap:6px;flex-wrap:wrap}
+.tl button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:13.5px;min-height:40px;display:flex;gap:6px;align-items:center}
+.tl button.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or) inset}
+.prg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:560px){.prg{grid-template-columns:minmax(0,1fr)}}
+.pp{background:var(--soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.pp .pt{align-self:flex-start;font-size:12px;font-weight:700;color:var(--onor);background:var(--ord);border-radius:99px;padding:1px 9px}
+.pp b{font-size:14.5px;line-height:1.3;color:var(--ink)}.pp small{font-size:13px;line-height:1.4;color:var(--mut)}
+.pane .pn{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.dx{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.dxh{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.dxh b{font-size:15px}.dxh small{color:var(--mut);font-size:13px}
+.seg{margin-left:auto;display:flex;background:var(--soft);border-radius:99px;padding:3px}.seg button{border:0;background:none;color:var(--ink);border-radius:99px;padding:4px 12px;min-height:34px;font-size:13px}.seg button[aria-pressed=true]{background:var(--bl);color:#fff}
+.dxs{display:flex;flex-wrap:wrap;gap:6px}.dxs i{font-style:normal;opacity:.85}
+.sy{display:inline-block;font-size:12.5px;font-weight:600;color:#fff;background:var(--c);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.dxl{display:grid;gap:6px;max-height:340px;overflow-y:auto}
+.mx{display:grid;grid-template-columns:18px 170px minmax(0,1fr) auto;gap:8px;align-items:start;font-size:13.5px;padding:6px 0;border-top:1px dashed var(--line)}
+.mx .ar{font-weight:700;color:var(--mut)}.mx .sy{white-space:normal;line-height:1.3}.mt b{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}.mt small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
+.stt{font-size:12px;font-weight:600;border-radius:99px;padding:2px 8px;white-space:nowrap}.st-sent{background:var(--bls);color:var(--bl)}.st-recv{background:var(--gs);color:var(--g)}.st-kept{background:var(--soft);color:var(--ord)}.st-held{background:var(--rs);color:var(--r)}
+.dxg{margin:6px 0 0;font-size:12.5px;font-weight:700;color:var(--ord)}.dxe{margin:0;font-size:13.5px;color:var(--mut)}
+.dx details summary{cursor:pointer;font-size:13.5px;color:var(--bl);font-weight:600;min-height:32px;display:flex;align-items:center}
+.dx pre{margin:6px 0 0;background:#1B130B;color:#F3ECE4;border-radius:10px;padding:10px;font-size:12px;line-height:1.45;overflow-x:auto;max-height:280px}
+.dxn{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4}
+@media(max-width:560px){.mx{grid-template-columns:18px minmax(0,1fr) auto}.mx .sy{grid-column:2/4}}
+</style>
+  <section class="side" aria-label="Linked view">
+    <div class="say" id="say"></div>
+    <div class="lv"><div class="hd" id="lvh"></div><div class="bd" id="lvb"></div></div>
+    <div class="media" id="media"></div>
+    <div class="dx" id="dx" aria-label="National data exchange"></div>
+  </section>
+</main>
+
+<style>
+.dash{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dash .wrap{padding-block:28px}
+.dash h2,.kits h2{font-size:clamp(24px,3vw,34px)}
+.lead{color:var(--mut);margin:6px 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1}.tile span{font-size:13.5px;color:var(--mut)}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px}
+.dgrid h3{font-size:17px;margin-bottom:10px}
+@media(max-width:900px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:16px;background:var(--line);border-radius:8px;overflow:hidden}.bar .fl{height:100%;background:var(--or);border-radius:8px;transition:width .5s}
+.bar em{font-style:normal;text-align:right;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
+td.r{text-align:right;white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="dash"><div class="wrap">
+  <h2 data-bn="ম্যানেজার ড্যাশবোর্ড: প্রতিটি রেফারেলের একজন দায়িত্বপ্রাপ্ত, একটি পরবর্তী পদক্ষেপ ও একটি ফলাফল">Manager dashboard: every referral has an owner, a next action and an outcome</h2>
+  <p class="lead" data-bn="DGHS ও DGFP ব্যবস্থাপকদের জন্য পাইলট উপজেলার চিত্র। নমুনা তথ্য; উপরের ডেমোতে সম্পন্ন কেস সরাসরি যোগ হয়।">Pilot upazila view for DGHS and DGFP managers. Sample data; cases closed in the demo above are added live.</p>
+  <div class="tiles" id="tiles"></div>
+  <div class="dgrid">
+    <div><h3 data-bn="জীবন-পর্যায় অনুযায়ী সম্পন্ন অগ্রাধিকার রেফারেল">Priority referrals completed, by life stage</h3><div class="bars" id="bars"></div></div>
+    <div><h3 data-bn="খোলা ও সময়সীমা পেরোনো রেফারেল">Open and overdue referrals</h3>
+      <table class="stack"><thead><tr><th data-bn="ক্লায়েন্ট">Client</th><th data-bn="পর্যায়">Stage</th><th data-bn="রেফার করা হয়েছে">Referred to</th><th data-bn="দিন">Days</th><th data-bn="দায়িত্বপ্রাপ্ত ও পরবর্তী পদক্ষেপ">Owner and next action</th></tr></thead><tbody id="od"></tbody></table></div>
+  </div>
+</div></section>
+
+<style>
+.kits .wrap{padding-block:28px}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.kg figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.kg img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.kg figcaption{padding:8px 10px;font-size:13.5px;line-height:1.35}.kg figcaption small{display:block;color:var(--mut)}
+.foot{font-size:13px;color:var(--mut);padding:18px 0 32px}
+</style>
+<section class="kits"><div class="wrap">
+  <h2 data-bn="সখী জীবনচক্র কিট, প্রতিটি সেবাপথের সাথে যুক্ত">সখী life-course kits, linked to each pathway</h2>
+  <p class="lead" data-bn="প্রাথমিক স্বাস্থ্যসেবা স্তরের জন্য ধারণাগত কিট। উপরের প্রতিটি কেসে কর্মী কোন কিট দেবেন তা দেখানো আছে; প্রয়োজন অনুযায়ী উপকরণ বদলায়।">Concept kits for PHC level. Each case above shows the kit a worker would hand over; contents are tailored to need.</p>
+  <div class="kg" id="kg"></div>
+  <p class="foot" data-bn="প্রফেসি ডিজিটাল হেলথ · REMS কানেক্টের সাথে সখী · জাতীয় ব্যবস্থার সাথে প্রস্তাবিত সংযোগ, অনুমোদন সাপেক্ষে। দেখানো প্রটোকল সীমাগুলো প্রদর্শনের জন্য, WHO ও জাতীয় নির্দেশিকা অনুসরণে; সহায়িকারা রোগনির্ণয় করেন না বা ওষুধ দেন না। সব রোগী, কর্মী ও সংখ্যা কাল্পনিক।">Prophecy Digital Health · সখী with REMS Connect · Proposed integration with national systems, subject to approval. Protocol thresholds shown are for demonstration and follow WHO and national guidance; facilitators do not diagnose or prescribe. All patients, workers and figures are fictional.</p>
+</div></section>
+
+<script>
+{
+let lang="bn";try{lang=localStorage.getItem("shokhi-lang")||"bn"}catch(e){}
+const L=x=>Array.isArray(x)?x[lang==="bn"?1:0]:x;
+const F=(x,o)=>L(x).replace(/\{(\w+)\}/g,(m,k)=>o[k]);
+const Y=["Yes","হ্যাঁ"],N=["No","না"],NEG=["Negative","নেগেটিভ"],FREE=["Free","বিনামূল্যে"];
+const BP=["Blood pressure","রক্তচাপ"],HB=["Haemoglobin","হিমোগ্লোবিন (Hb)"],PT=["Pregnancy test","প্রেগন্যান্সি টেস্ট"],PU=["Pulse","নাড়ি"];
+const NAS=["Nasrin, CHCP","নাসরিন, সিএইচসিপি"],RAH=["Rahima, Women's Health Facilitator","রহিমা, নারী স্বাস্থ্য সহায়িকা"],KCC=["Kamalpur Community Clinic","কামালপুর কমিউনিটি ক্লিনিক"];
+const KITS={nutrition:["পুষ্টি সখী কিট","Nutrition & anaemia","10–24 yrs","১০–২৪ বছর"],puberty:["কিশোরী যত্ন কিট","Puberty & menstrual health","10–19 yrs","১০–১৯ বছর"],reproductive:["প্রজনন স্বাস্থ্য কিট","Reproductive & preconception","15–49 yrs","১৫–৪৯ বছর"],maternity:["নিরাপদ মাতৃত্ব কিট","Pregnancy & birth preparedness","Pregnancy","গর্ভকালীন"],newborn:["মা ও নবজাতকের যত্ন কিট","Mother & newborn care","After birth","প্রসবের পর"],screening:["সুস্থ নারী কিট","Screening & breast awareness","30–60 yrs","৩০–৬০ বছর"],breast:["স্তন সচেতনতা কিট","Breast self-check & awareness","20+ yrs","২০+ বছর"],menopause:["মেনোপজ যত্ন কিট","Midlife & menopause","40–60 yrs","৪০–৬০ বছর"],bowel:["অন্ত্র ক্যান্সার স্ক্রিনিং কিট","Bowel screening (FIT)","50+, lab-linked","৫০+, ল্যাব-সংযুক্ত"],ageing:["প্রবীণ নারী যত্ন কিট","Healthy ageing","60+ yrs","৬০+ বছর"],disaster:["দুর্যোগকালীন সহায়ক কিট","Climate & disaster support","All ages","সব বয়স"],inclusive:["অন্তর্ভুক্তিমূলক সহায়ক কিট","Disability-inclusive support","All ages","সব বয়স"]};
+const STAGES=[["Girls 0–9","কন্যাশিশু ০–৯"],["Adolescents 10–19","কিশোরী ১০–১৯"],["Young women 20–34","তরুণী ২০–৩৪"],["Women 35–49","নারী ৩৫–৪৯"],["Women 50+","নারী ৫০+"]];
+const SYS=[["Field app","ফিল্ড অ্যাপ"],["Her Passport","তার পাসপোর্ট"],["Protocol rules","প্রটোকল নিয়ম"],["Verified directory","যাচাইকৃত ডিরেক্টরি"],["Receiving service","গ্রহণকারী সেবা"],["REMS Connect","REMS কানেক্ট"],["Manager dashboard","ম্যানেজার ড্যাশবোর্ড"],["SHR","SHR"],["DHIS2","DHIS2"]];
+
+const C=[
+{n:1,t:["Pregnancy emergency → REMS Connect","গর্ভকালীন জরুরি অবস্থা → REMS কানেক্ট"],who:["Shirin","শিরিন"],age:["24 · 32 weeks pregnant","২৪ · ৩২ সপ্তাহের গর্ভবতী"],st:2,place:["Kamalpur Community Clinic catchment","কামালপুর কমিউনিটি ক্লিনিক এলাকা"],wk:["Selina, Family Welfare Assistant","সেলিনা, পরিবার কল্যাণ সহকারী"],entry:["ANC home visit","গর্ভকালীন সেবায় বাড়ি পরিদর্শন"],photo:"ph-mother",kits:["maternity","newborn"],
+ consent:["Consent given at enrolment, including emergency sharing with REMS Connect.","নিবন্ধনের সময় সম্মতি দেওয়া হয়েছে, জরুরি প্রয়োজনে REMS কানেক্টের সাথে তথ্য ভাগাভাগিসহ।"],
+ checks:[[["Severe headache, not settling","তীব্র মাথাব্যথা, কমছে না"],Y,"r"],[["Blurred vision / seeing spots","চোখে ঝাপসা দেখা / ফোঁটা দেখা"],Y,"r"],[["Upper abdominal pain","পেটের উপরের অংশে ব্যথা"],N,"g"],[["Fits, bleeding or leaking fluid","খিঁচুনি, রক্তপাত বা পানি ভাঙা"],N,"g"],[["Baby moving normally","বাচ্চা স্বাভাবিকভাবে নড়ছে"],Y,"g"]],
+ tests:[[BP,"168/112 → 166/110 mmHg","r"],[["Urine protein (dipstick)","প্রস্রাবে প্রোটিন (ডিপস্টিক)"],"2+","r"],[HB,"10.4 g/dL","a"],[PU,["96 /min","৯৬ /মিনিট"],"g"]],
+ flag:"r",reason:[["Pregnancy over 20 weeks","গর্ভকাল ২০ সপ্তাহের বেশি"],["BP ≥160/110 on repeat","পুনরায় মাপায় রক্তচাপ ≥১৬০/১১০"],["Headache and visual disturbance","মাথাব্যথা ও দৃষ্টির সমস্যা"]],
+ rule:["Protocol rule ANC-R3: suspected severe pre-eclampsia → emergency route","প্রটোকল নিয়ম ANC-R3: তীব্র প্রি-এক্লাম্পসিয়ার সন্দেহ → জরুরি পথ"],
+ next:["Call REMS Connect now. Stay with her, lying on her left side; ANC card and a companion go with her. Pre-referral treatment only by an authorised provider under national protocol.","এখনই REMS কানেক্টে কল করুন। তার পাশে থাকুন, বাম কাতে শুইয়ে রাখুন; ANC কার্ড ও একজন সঙ্গী সাথে যাবেন। রেফারের আগে চিকিৎসা শুধু জাতীয় প্রটোকল অনুযায়ী অনুমোদিত সেবাদানকারী দেবেন।"],
+ rems:{pri:["RED","লাল"],eta:["14 min","১৪ মিনিট"],veh:["Nearest ambulance, Kamalpur union","নিকটতম অ্যাম্বুলেন্স, কামালপুর ইউনিয়ন"],fac:["District Hospital, CEmOC obstetric unit (pre-alerted)","জেলা হাসপাতাল, CEmOC প্রসূতি ইউনিট (আগাম সতর্ক করা হয়েছে)"],
+  sent:[["GPS location and landmark","জিপিএস অবস্থান ও পরিচিত স্থান"],["Age 24, 32 weeks","বয়স ২৪, ৩২ সপ্তাহ"],["Danger signs: headache, visual disturbance","বিপদচিহ্ন: মাথাব্যথা, দৃষ্টির সমস্যা"],["BP 166/110, urine protein 2+","রক্তচাপ ১৬৬/১১০, প্রস্রাবে প্রোটিন ২+"]],
+  never:[["Contraception history","জন্মনিয়ন্ত্রণের ইতিহাস"],["Mental health records","মানসিক স্বাস্থ্যের রেকর্ড"],["Any violence referral","সহিংসতা সংক্রান্ত কোনো রেফারেল"]]},
+ to:["District Hospital (CEmOC) via REMS Connect","REMS কানেক্টের মাধ্যমে জেলা হাসপাতাল (CEmOC)"],
+ plan:[["Admitted to obstetric unit; managed under national pre-eclampsia protocol","প্রসূতি ইউনিটে ভর্তি; জাতীয় প্রি-এক্লাম্পসিয়া প্রটোকল অনুযায়ী চিকিৎসা"],["Care summary returned to her patient file","চিকিৎসার সারাংশ তার রোগী-ফাইলে ফেরত এসেছে"],["Navigator task: BP check within 3 days of discharge","নেভিগেটরের কাজ: ছুটির ৩ দিনের মধ্যে রক্তচাপ পরীক্ষা"],["Postpartum check and mood review at 6 weeks (referral service confirmed)","৬ সপ্তাহে প্রসব-পরবর্তী চেকআপ ও মানসিক অবস্থা পর্যালোচনা (রেফারেল সেবা নিশ্চিত)"],["Postpartum family planning counselling offered","প্রসব-পরবর্তী পরিবার পরিকল্পনা পরামর্শ দেওয়া হয়েছে"]],
+ out:["Completed · handover 52 min after flag","সম্পন্ন · সংকেতের ৫২ মিনিট পর হস্তান্তর"],sms:["সখী: Selina apa will visit you this week. Reply 1 if you need a call.","সখী: সেলিনা আপা এই সপ্তাহে আপনার বাড়িতে আসবেন। কল চাইলে ১ লিখে উত্তর দিন।"],book:["Visit recorded · next visit date","সাক্ষাৎ লিপিবদ্ধ · পরবর্তী তারিখ"],
+ say:[["Shirin is 32 weeks pregnant. Selina, her Family Welfare Assistant, is on a routine home visit.","শিরিন ৩২ সপ্তাহের গর্ভবতী। তার পরিবার কল্যাণ সহকারী সেলিনা নিয়মিত বাড়ি পরিদর্শনে এসেছেন।"],["Selina asks the danger-sign questions in Bangla and takes the BP twice. The app checks the readings against the protocol rule. It does not make a diagnosis.","সেলিনা বাংলায় বিপদচিহ্নের প্রশ্ন করেন এবং দুইবার রক্তচাপ মাপেন। অ্যাপ ফলাফল প্রটোকল নিয়মের সাথে মিলিয়ে দেখে; কোনো রোগনির্ণয় করে না।"],["Red flag. The reason is on screen, and the only next step is to call REMS Connect.","লাল সংকেত। কারণ স্ক্রিনেই দেখা যাচ্ছে, আর পরবর্তী একমাত্র পদক্ষেপ হলো REMS কানেক্টে কল করা।"],["REMS gets only what the emergency needs. Her contraception, mental-health and violence records never leave সখী.","REMS শুধু জরুরি চিকিৎসার জন্য দরকারি তথ্য পায়। তার জন্মনিয়ন্ত্রণ, মানসিক স্বাস্থ্য ও সহিংসতার রেকর্ড কখনো সখীর বাইরে যায় না।"],["REMS sets RED priority, sends the nearest vehicle and pre-alerts the obstetric unit.","REMS লাল অগ্রাধিকার দেয়, নিকটতম গাড়ি পাঠায় এবং প্রসূতি ইউনিটকে আগাম সতর্ক করে।"],["The hospital's care summary comes back to her file. Her navigator now owns the follow-up, so the loop closes.","হাসপাতালের চিকিৎসা-সারাংশ তার ফাইলে ফিরে আসে। এখন ফলো-আপের দায়িত্ব তার নেভিগেটরের, তাই চক্রটি সম্পূর্ণ হয়।"]]},
+{n:2,t:["One woman's journey, age 6 → 56","একজন নারীর জীবনচক্র, বয়স ৬ → ৫৬"],who:["Shapla","শাপলা"],age:"6 → 56",st:0,journey:true,photo:"ph-journey",kits:["nutrition","puberty","reproductive","maternity","screening","menopause"],place:KCC,wk:NAS,
+ stops:[
+  {a:6,s:0,f:"g",h:["Registered with her mother","মায়ের সাথে নিবন্ধিত"],d:[["Growth normal (BMI-for-age −0.8 SD)","বৃদ্ধি স্বাভাবিক (বয়স অনুযায়ী BMI −0.8 SD)"],["Hb 12.1 g/dL","Hb ১২.১ g/dL"],["Vision and hearing checks normal","দৃষ্টি ও শ্রবণ পরীক্ষা স্বাভাবিক"]],o:["Green · advice and 12-month recall","সবুজ · পরামর্শ ও ১২ মাস পর পুনরায় পরীক্ষা"],k:"nutrition"},
+  {a:14,s:1,f:"a",h:["Age-10 prompt opened the adolescent stage","১০ বছর বয়সে কিশোরী পর্যায় স্বয়ংক্রিয়ভাবে চালু হয়েছে"],d:[["School menstrual-health module completed","স্কুলে মাসিক স্বাস্থ্য মডিউল সম্পন্ন"],["HPV vaccine recorded","HPV টিকা লিপিবদ্ধ"],["Periods 9 days with flooding; Hb 10.8 g/dL","৯ দিন ধরে মাসিক, অতিরিক্ত রক্তস্রাব; Hb ১০.৮ g/dL"]],o:["Amber → Adolescent Friendly Health Corner, UHC · care plan returned, referral closed","হলুদ → কৈশোরবান্ধব স্বাস্থ্য কর্নার, উপজেলা স্বাস্থ্য কমপ্লেক্স · পরিচর্যা পরিকল্পনা ফেরত, রেফারেল সম্পন্ন"],k:"puberty"},
+  {a:24,s:2,f:"g",h:["Private family-planning counselling","গোপনীয় পরিবার পরিকল্পনা পরামর্শ"],d:[["Safe-contact check: alone, phone not shared","নিরাপদ যোগাযোগ যাচাই: একা আছেন, ফোন অন্য কেউ ব্যবহার করেন না"],["Chose a method after counselling at the UH&FWC","ইউনিয়ন স্বাস্থ্য ও পরিবার কল্যাণ কেন্দ্রে পরামর্শের পর পদ্ধতি বেছে নিয়েছেন"],["Booklet and SMS show only 'Wellbeing visit'","বুকলেট ও SMS-এ শুধু 'সুস্থতা সাক্ষাৎ' লেখা থাকে"]],o:["Navigation complete · method follow-up in 3 months","নেভিগেশন সম্পন্ন · ৩ মাস পর ফলো-আপ"],k:"reproductive"},
+  {a:28,s:2,f:"a",h:["Pregnancy reported: maternity module opens","গর্ভধারণের তথ্য: মাতৃস্বাস্থ্য মডিউল চালু"],d:[["8-contact ANC schedule created","৮ বার ANC সাক্ষাতের সূচি তৈরি"],["Hb 9.6 g/dL at 16 weeks","১৬ সপ্তাহে Hb ৯.৬ g/dL"],["Birth and transport plan recorded","প্রসব ও যাতায়াত পরিকল্পনা লিপিবদ্ধ"]],o:["Amber → UHC · care plan returned · postpartum mood check at 6 weeks","হলুদ → উপজেলা স্বাস্থ্য কমপ্লেক্স · পরিচর্যা পরিকল্পনা ফেরত · ৬ সপ্তাহে প্রসব-পরবর্তী মানসিক অবস্থা যাচাই"],k:"maternity"},
+  {a:42,s:3,f:"g",h:["Cervical screening due","জরায়ুমুখ স্ক্রিনিংয়ের সময় হয়েছে"],d:[["Never screened; eligible 30–60","আগে কখনো স্ক্রিনিং হয়নি; ৩০–৬০ বছর বয়সী যোগ্য"],["Referred to VIA at the UHC","উপজেলা স্বাস্থ্য কমপ্লেক্সে VIA-এর জন্য রেফার"],["VIA negative","VIA নেগেটিভ"]],o:["Completed · recall under national protocol","সম্পন্ন · জাতীয় প্রটোকল অনুযায়ী পুনরায় স্ক্রিনিং"],k:"screening"},
+  {a:56,s:4,f:"a",h:["Midlife review by a qualified provider","যোগ্য সেবাদানকারীর মধ্যবয়স পর্যালোচনা"],d:[["Hot flushes and poor sleep","হট ফ্লাশ ও ঘুমের সমস্যা"],["BP 146/92, random glucose 7.2 mmol/L","রক্তচাপ ১৪৬/৯২, র‍্যান্ডম গ্লুকোজ ৭.২ mmol/L"],["Bone and falls risk reviewed","হাড় ও পড়ে যাওয়ার ঝুঁকি পর্যালোচনা"]],o:["Amber → NCD corner · BP recheck in 2 weeks · annual review","হলুদ → এনসিডি কর্নার · ২ সপ্তাহে রক্তচাপ পুনরায় পরীক্ষা · বার্ষিক পর্যালোচনা"],k:"menopause"}],
+ say:[["One record follows Shapla for fifty years. Contacts that are separate programmes today become one journey she can see and control.","একটি রেকর্ড পঞ্চাশ বছর ধরে শাপলার সাথে থাকে। আজ যেসব সাক্ষাৎ আলাদা কর্মসূচিতে ছড়িয়ে আছে, সেগুলো হয়ে ওঠে একটি যাত্রা, যা সে নিজে দেখতে ও নিয়ন্ত্রণ করতে পারে।"]]},
+{n:3,t:["Diabetes and high BP → Modhupur UHC","ডায়াবেটিস ও উচ্চ রক্তচাপ → মধুপুর উপজেলা স্বাস্থ্য কমপ্লেক্স"],who:["Hasina","হাসিনা"],age:"52",st:4,place:["Gopalpur Community Clinic","গোপালপুর কমিউনিটি ক্লিনিক"],wk:RAH,entry:["NCD outreach day","অসংক্রামক রোগ (NCD) আউটরিচ দিবস"],photo:"ph-midlife",kits:["menopause","bowel"],
+ consent:["Voluntary enrolment with her NID; she agrees to SMS reminders.","জাতীয় পরিচয়পত্র দিয়ে স্বেচ্ছায় নিবন্ধন; SMS রিমাইন্ডারে সম্মত।"],
+ checks:[[["Very thirsty, passing urine often","খুব পিপাসা, ঘন ঘন প্রস্রাব"],Y,"a"],[["Chest pain or breathlessness","বুকে ব্যথা বা শ্বাসকষ্ট"],N,"g"],[["Sudden weakness, face or arm","হঠাৎ মুখ বা হাতে দুর্বলতা"],N,"g"],[["Hot flushes, poor sleep","হট ফ্লাশ, ঘুমের সমস্যা"],Y,"a"],[["Fall in the last 12 months","গত ১২ মাসে পড়ে গেছেন"],["Once","একবার"],"a"]],
+ tests:[[BP,"162/98 → 158/96 mmHg","a"],[["Random blood glucose","র‍্যান্ডম রক্তে গ্লুকোজ"],"14.6 mmol/L","a"],[["BMI","BMI"],"29.1","a"],[["Urine ketones","প্রস্রাবে কিটোন"],NEG,"g"]],
+ flag:"a",reason:[["BP ≥140/90 on two readings","দুইবার মাপায় রক্তচাপ ≥১৪০/৯০"],["Random glucose ≥11.1 mmol/L with symptoms","উপসর্গসহ র‍্যান্ডম গ্লুকোজ ≥১১.১ mmol/L"],["No red-flag features (BP <180/110, ketones negative, well)","কোনো বিপদচিহ্ন নেই (রক্তচাপ <১৮০/১১০, কিটোন নেগেটিভ, সুস্থ বোধ করছেন)"]],
+ rule:["Protocol rules NCD-A1 and NCD-A2 → NCD corner within 7 days","প্রটোকল নিয়ম NCD-A1 ও NCD-A2 → ৭ দিনের মধ্যে এনসিডি কর্নারে"],
+ next:["Refer to the NCD corner at Modhupur UHC. A qualified provider decides on treatment; the facilitator does not prescribe.","মধুপুর উপজেলা স্বাস্থ্য কমপ্লেক্সের এনসিডি কর্নারে রেফার করুন। চিকিৎসার সিদ্ধান্ত নেবেন যোগ্য সেবাদানকারী; সহায়িকা ওষুধ দেন না।"],
+ to:["NCD corner, Modhupur Upazila Health Complex","এনসিডি কর্নার, মধুপুর উপজেলা স্বাস্থ্য কমপ্লেক্স"],dir:{fp:["Dr. M. Karim, Medical Officer (NCD)","ডা. এম. করিম, মেডিকেল অফিসার (এনসিডি)"],days:["Sun–Thu, 9 am–2 pm","রবি–বৃহস্পতি, সকাল ৯টা–দুপুর ২টা"],wait:["About 3 days","প্রায় ৩ দিন"],cost:["Free; medicines from NCD corner","বিনামূল্যে; ওষুধ এনসিডি কর্নার থেকে"],acc:["Ground floor, ramp","নিচতলা, র‍্যাম্প আছে"]},
+ plan:[["Registered at NCD corner; treatment started by the Medical Officer under national protocol","এনসিডি কর্নারে নিবন্ধিত; জাতীয় প্রটোকল অনুযায়ী মেডিকেল অফিসার চিকিৎসা শুরু করেছেন"],["Monthly BP and glucose check at the community clinic","কমিউনিটি ক্লিনিকে প্রতি মাসে রক্তচাপ ও গ্লুকোজ পরীক্ষা"],["Menopause and bone-risk review booked","মেনোপজ ও হাড়ের ঝুঁকি পর্যালোচনার সময় নির্ধারিত"],["FIT bowel screening offered where a lab-linked service exists","ল্যাব-সংযুক্ত সেবা থাকলে অন্ত্রের FIT স্ক্রিনিংয়ের প্রস্তাব"]],
+ out:["Completed · seen in 3 days","সম্পন্ন · ৩ দিনে দেখা হয়েছে"],sms1:["সখী: Your visit to Modhupur UHC is on Tuesday at 9 am.","সখী: মঙ্গলবার সকাল ৯টায় মধুপুর উপজেলা স্বাস্থ্য কমপ্লেক্সে আপনার সাক্ষাৎ।"],sms:["সখী: Your next check is on 14 Jan at Gopalpur clinic.","সখী: আপনার পরবর্তী চেকআপ ১৪ জানুয়ারি, গোপালপুর ক্লিনিকে।"],book:["NCD check · monthly","এনসিডি চেকআপ · মাসিক"]},
+{n:4,t:["Cervical screening → Feni District Hospital","জরায়ুমুখ ক্যান্সার স্ক্রিনিং → ফেনী জেলা হাসপাতাল"],who:["Morium","মরিয়ম"],age:"38",st:3,place:["Dharmapur Community Clinic","ধর্মপুর কমিউনিটি ক্লিনিক"],wk:NAS,entry:["Women's courtyard session","নারীদের উঠান বৈঠক"],photo:"kit-screening",kits:["screening","breast"],
+ consent:["Consent for screening referral; she chooses a female provider.","স্ক্রিনিং রেফারেলে সম্মতি; তিনি নারী সেবাদানকারী বেছে নিয়েছেন।"],
+ checks:[[["Age 30–60","বয়স ৩০–৬০"],"38","g"],[["Ever screened (VIA or HPV)","আগে কখনো স্ক্রিনিং (VIA বা HPV)"],["Never","কখনো না"],"a"],[["Bleeding after sex or between periods","সহবাসের পর বা দুই মাসিকের মাঝে রক্তপাত"],N,"g"],[["Pregnant","গর্ভবতী"],N,"g"],[["Breast lump or change noticed","স্তনে চাকা বা পরিবর্তন"],N,"g"]],
+ tests:[[PT,NEG,"g"],[BP,"118/74 mmHg","g"]],
+ flag:"g",reason:[["Eligible and never screened","যোগ্য এবং আগে কখনো স্ক্রিনিং হয়নি"],["No symptoms","কোনো উপসর্গ নেই"]],
+ rule:["Protocol rule CX-G1: screening due → routine VIA referral","প্রটোকল নিয়ম CX-G1: স্ক্রিনিং প্রাপ্য → নিয়মিত VIA রেফারেল"],
+ next:["Book VIA at the Upazila Health Complex and send a neutral reminder.","উপজেলা স্বাস্থ্য কমপ্লেক্সে VIA-এর সময় নির্ধারণ করুন এবং নিরপেক্ষ ভাষায় রিমাইন্ডার পাঠান।"],
+ to:["VIA centre, Upazila Health Complex","VIA কেন্দ্র, উপজেলা স্বাস্থ্য কমপ্লেক্স"],dir:{fp:["Sister R. Begum, VIA-trained nurse","সিস্টার আর. বেগম, VIA-প্রশিক্ষিত নার্স"],days:["Mon and Wed","সোম ও বুধবার"],wait:["About 5 days","প্রায় ৫ দিন"],cost:FREE,acc:["Female provider, private room","নারী সেবাদানকারী, আলাদা কক্ষ"]},
+ hop:{res:["VIA positive (acetowhite lesion)","VIA পজিটিভ (অ্যাসিটোহোয়াইট ক্ষত)"],to:["Colposcopy clinic, Feni District Hospital","কলপোস্কোপি ক্লিনিক, ফেনী জেলা হাসপাতাল"],why:["Protocol rule CX-A2: VIA positive → colposcopy","প্রটোকল নিয়ম CX-A2: VIA পজিটিভ → কলপোস্কোপি"]},
+ plan:[["Colposcopy at Feni District Hospital","ফেনী জেলা হাসপাতালে কলপোস্কোপি"],["Treated at the same visit under national protocol","জাতীয় প্রটোকল অনুযায়ী একই সাক্ষাতে চিকিৎসা"],["Repeat screening in 12 months","১২ মাস পর পুনরায় স্ক্রিনিং"],["Breast-awareness card and clinical breast exam voucher given","স্তন সচেতনতা কার্ড ও ক্লিনিক্যাল স্তন পরীক্ষার ভাউচার দেওয়া হয়েছে"]],
+ out:["Completed · two-step referral closed","সম্পন্ন · দুই ধাপের রেফারেল বন্ধ"],sms1:["সখী: Your clinic visit is on Wednesday at 10 am.","সখী: বুধবার সকাল ১০টায় আপনার ক্লিনিক সাক্ষাৎ।"],sms2:["সখী: Please visit Feni hospital on 9 Feb, 10 am. Call 16xxx for help.","সখী: অনুগ্রহ করে ৯ ফেব্রুয়ারি সকাল ১০টায় ফেনী হাসপাতালে আসুন। সাহায্যের জন্য ১৬xxx নম্বরে কল করুন।"],sms:["সখী: Your next screening check is in 12 months.","সখী: আপনার পরবর্তী স্ক্রিনিং ১২ মাস পর।"],book:["Hospital visit · date","হাসপাতাল সাক্ষাৎ · তারিখ"]},
+{n:5,t:["Woman, 22: confidential SRHR → Bagerhat District Telehealth","নারী, ২২: গোপনীয় প্রজনন স্বাস্থ্যসেবা → বাগেরহাট জেলা টেলিহেলথ"],who:["Tania","তানিয়া"],age:"22",st:2,place:["Community clinic, Bagerhat","কমিউনিটি ক্লিনিক, বাগেরহাট"],wk:RAH,entry:["Asked for a private talk after a group session","দলীয় সেশনের পর একান্তে কথা বলতে চেয়েছেন"],photo:"ph-young",kits:["reproductive"],priv:true,
+ consent:["Safe-contact check done: she is alone. Consent for this sensitive referral only.","নিরাপদ যোগাযোগ যাচাই সম্পন্ন: তিনি একা আছেন। শুধু এই সংবেদনশীল রেফারেলের জন্য সম্মতি।"],
+ checks:[[["Safe to talk now (alone)","এখন কথা বলা নিরাপদ (একা)"],Y,"g"],[["Wants to delay pregnancy","গর্ভধারণ পিছিয়ে রাখতে চান"],Y,"a"],[["Shares a phone with family","পরিবারের সাথে ফোন ভাগ করেন"],Y,"a"],[["Feels unsafe at home (optional)","বাড়িতে অনিরাপদ বোধ করেন (ঐচ্ছিক)"],["Skipped by her choice","তার ইচ্ছায় বাদ দেওয়া হয়েছে"],"g"],[["Unusual discharge or pain","অস্বাভাবিক স্রাব বা ব্যথা"],N,"g"]],
+ tests:[[PT,NEG,"g"],[BP,"112/70 mmHg","g"]],
+ flag:"a",reason:[["Contraception need; provider counselling required","জন্মনিয়ন্ত্রণের প্রয়োজন; সেবাদানকারীর পরামর্শ দরকার"],["Shared phone: privacy mode on","ভাগ করা ফোন: গোপনীয়তা মোড চালু"]],
+ rule:["Protocol rule SR-A1: confidential FP counselling → qualified provider","প্রটোকল নিয়ম SR-A1: গোপনীয় পরিবার পরিকল্পনা পরামর্শ → যোগ্য সেবাদানকারী"],
+ next:["Book a private slot with Bagerhat District Telehealth; method collected at the Union Health & Family Welfare Centre.","বাগেরহাট জেলা টেলিহেলথে গোপনীয় পরামর্শের সময় নির্ধারণ করুন; পদ্ধতি সংগ্রহ করবেন ইউনিয়ন স্বাস্থ্য ও পরিবার কল্যাণ কেন্দ্র থেকে।"],
+ to:["Bagerhat District Telehealth, FP counselling","বাগেরহাট জেলা টেলিহেলথ, পরিবার পরিকল্পনা পরামর্শ"],dir:{fp:["FP counsellor, Bagerhat District Telehealth","পরিবার পরিকল্পনা পরামর্শক, বাগেরহাট জেলা টেলিহেলথ"],days:["Daily, 10 am–4 pm","প্রতিদিন, সকাল ১০টা–বিকাল ৪টা"],wait:["Same day","একই দিনে"],cost:FREE,acc:["Video or voice; female counsellor","ভিডিও বা ভয়েস; নারী পরামর্শক"]},
+ pv:{r:["Contraception counselling","জন্মনিয়ন্ত্রণ পরামর্শ"],n:["Shared phone: use neutral wording","ভাগ করা ফোন: নিরপেক্ষ ভাষা ব্যবহার করুন"],s:["Question skipped by her choice","তার ইচ্ছায় প্রশ্ন বাদ"]},
+ plan:[["Counselled by video; chose a method","ভিডিওতে পরামর্শ; পদ্ধতি বেছে নিয়েছেন"],["Method provided at UH&FWC two days later","দুই দিন পর ইউনিয়ন স্বাস্থ্য ও পরিবার কল্যাণ কেন্দ্রে পদ্ধতি দেওয়া হয়েছে"],["Follow-up in 3 months, in person or by private call","৩ মাস পর ফলো-আপ, সরাসরি বা গোপন কলে"],["Safeguarding support offered again; she can ask any time","সুরক্ষা সহায়তা আবার প্রস্তাব করা হয়েছে; যেকোনো সময় চাইতে পারেন"]],
+ out:["Completed · privately","সম্পন্ন · গোপনীয়ভাবে"],sms1:["সখী: Your appointment is on Tuesday. Reply 1 to confirm.","সখী: আপনার সাক্ষাৎ মঙ্গলবার। নিশ্চিত করতে ১ লিখে উত্তর দিন।"],sms:["সখী: Your next wellbeing visit is in 3 months.","সখী: আপনার পরবর্তী সুস্থতা সাক্ষাৎ ৩ মাস পর।"],book:["Wellbeing visit","সুস্থতা সাক্ষাৎ"]},
+{n:6,t:["New girl, age 6: growth and nutrition → Chunarughat UHC","নতুন কন্যাশিশু, বয়স ৬: বৃদ্ধি ও পুষ্টি → চুনারুঘাট উপজেলা স্বাস্থ্য কমপ্লেক্স"],who:["Ayesha","আয়েশা"],age:"6",st:0,place:["Community clinic, Chunarughat, Habiganj","কমিউনিটি ক্লিনিক, চুনারুঘাট, হবিগঞ্জ"],wk:NAS,entry:["Primary school health day","প্রাথমিক বিদ্যালয় স্বাস্থ্য দিবস"],photo:"ph-girl",kits:["nutrition"],
+ consent:["Mother gives consent; birth registration number linked.","মা সম্মতি দিয়েছেন; জন্ম নিবন্ধন নম্বর সংযুক্ত।"],
+ checks:[[["Eats from 4+ food groups a day","দিনে ৪+ খাদ্যগ্রুপ থেকে খায়"],["No (3)","না (৩)"],"a"],[["Dewormed in the last 6 months","গত ৬ মাসে কৃমিনাশক খেয়েছে"],N,"a"],[["Swelling of both feet","দুই পায়ে পানি আসা"],N,"g"],[["Vision and hearing check","দৃষ্টি ও শ্রবণ পরীক্ষা"],["Normal","স্বাভাবিক"],"g"],[["Mother's own Hb (Mother–Daughter Passport)","মায়ের নিজের Hb (মা–মেয়ে পাসপোর্ট)"],"10.2 g/dL","a"]],
+ tests:[[["Weight / height","ওজন / উচ্চতা"],"16.1 kg / 112 cm","g"],[["BMI-for-age","বয়স অনুযায়ী BMI"],"12.6 (−2.2 SD)","a"],[["Height-for-age","বয়স অনুযায়ী উচ্চতা"],"−0.6 SD","g"],[HB,"10.6 g/dL","a"]],
+ flag:"a",reason:[["BMI-for-age below −2 SD (thinness)","বয়স অনুযায়ী BMI −2 SD-এর নিচে (কৃশতা)"],["Hb 8.0–10.9 g/dL: moderate anaemia for age 5–11","Hb ৮.০–১০.৯ g/dL: ৫–১১ বছর বয়সে মাঝারি রক্তস্বল্পতা"],["No danger signs (Hb ≥8, no oedema, alert)","কোনো বিপদচিহ্ন নেই (Hb ≥৮, পায়ে পানি নেই, সজাগ)"]],
+ rule:["Protocol rules CH-A1 and CH-A2 → clinical review","প্রটোকল নিয়ম CH-A1 ও CH-A2 → ক্লিনিক্যাল পর্যালোচনা"],
+ next:["Refer to the IMCI and nutrition corner at Chunarughat UHC. Mother's own anaemia is flagged for her own review.","চুনারুঘাট উপজেলা স্বাস্থ্য কমপ্লেক্সের IMCI ও পুষ্টি কর্নারে রেফার করুন। মায়ের রক্তস্বল্পতাও তার নিজের পর্যালোচনার জন্য চিহ্নিত।"],
+ to:["IMCI and nutrition corner, Chunarughat Upazila Health Complex","IMCI ও পুষ্টি কর্নার, চুনারুঘাট উপজেলা স্বাস্থ্য কমপ্লেক্স"],dir:{fp:["Nutrition focal person, Chunarughat UHC","পুষ্টি ফোকাল পারসন, চুনারুঘাট উপজেলা স্বাস্থ্য কমপ্লেক্স"],days:["Sun–Thu","রবি–বৃহস্পতি"],wait:["About 4 days","প্রায় ৪ দিন"],cost:FREE,acc:["Mother and child seen together","মা ও শিশু একসাথে দেখানো হয়"]},
+ plan:[["Assessed by Medical Officer; treatment under national protocol","মেডিকেল অফিসার মূল্যায়ন করেছেন; জাতীয় প্রটোকল অনুযায়ী চিকিৎসা"],["Deworming given; dietary goals set with mother","কৃমিনাশক দেওয়া হয়েছে; মায়ের সাথে খাদ্য-লক্ষ্য নির্ধারণ"],["Growth and Hb recheck in 3 months","৩ মাস পর বৃদ্ধি ও Hb পুনরায় পরীক্ষা"],["Mother booked for her own anaemia review","মায়ের রক্তস্বল্পতা পর্যালোচনার সময় নির্ধারিত"]],
+ out:["Completed · both seen","সম্পন্ন · দুজনকেই দেখা হয়েছে"],sms1:["সখী: Ayesha's clinic visit is on Sunday at 10 am.","সখী: রবিবার সকাল ১০টায় আয়েশার ক্লিনিক সাক্ষাৎ।"],sms:["সখী: Ayesha's next check is on 3 March.","সখী: আয়েশার পরবর্তী চেকআপ ৩ মার্চ।"],book:["Child check · 3-month recall","শিশুর চেকআপ · ৩ মাস পর"]},
+{n:7,t:["Girl, 14: heavy periods and low Hb → Sarishabari UHC","কিশোরী, ১৪: অতিরিক্ত মাসিক ও কম Hb → সরিষাবাড়ী উপজেলা স্বাস্থ্য কমপ্লেক্স"],who:["Mitu","মিতু"],age:"14",st:1,place:["Girls' high school, Sarishabari, Jamalpur","বালিকা উচ্চ বিদ্যালয়, সরিষাবাড়ী, জামালপুর"],wk:RAH,entry:["School menstrual-health session","স্কুলে মাসিক স্বাস্থ্য সেশন"],photo:"ph-adolescent",kits:["puberty","nutrition"],
+ consent:["Mitu gives her own assent; her mother consents. (If consent risked harm, the safeguarding lead decides.)","মিতু নিজে সম্মতি দিয়েছে; তার মা-ও সম্মতি দিয়েছেন। (সম্মতি নিতে গিয়ে ক্ষতির ঝুঁকি থাকলে সুরক্ষা প্রধান সিদ্ধান্ত নেন।)"],
+ checks:[[["Period lasts more than 7 days","মাসিক ৭ দিনের বেশি থাকে"],["Yes (8)","হ্যাঁ (৮)"],"a"],[["Changes pad every 1–2 hours","প্রতি ১–২ ঘণ্টায় প্যাড বদলাতে হয়"],Y,"a"],[["Clots bigger than a coin","কয়েনের চেয়ে বড় রক্তের দলা"],Y,"a"],[["Dizzy on standing; fainted","দাঁড়ালে মাথা ঘোরে; অজ্ঞান হয়েছে"],["Dizzy, not fainted","মাথা ঘোরে, অজ্ঞান হয়নি"],"a"],[["Missed school for periods","মাসিকের কারণে স্কুল কামাই"],["2 days a month","মাসে ২ দিন"],"a"]],
+ tests:[[HB,"8.6 g/dL","a"],[PU,["98 /min","৯৮ /মিনিট"],"g"],[BP,"104/66 mmHg","g"]],
+ flag:"a",reason:[["Heavy menstrual bleeding red flags","অতিরিক্ত মাসিক রক্তস্রাবের সতর্কচিহ্ন"],["Hb 8.0–10.9 g/dL: moderate anaemia","Hb ৮.০–১০.৯ g/dL: মাঝারি রক্তস্বল্পতা"],["Not red: no fainting, pulse <120, Hb ≥8","লাল নয়: অজ্ঞান হয়নি, নাড়ি <১২০, Hb ≥৮"]],
+ rule:["Protocol rule AD-A3 → adolescent-friendly clinical review within 7 days","প্রটোকল নিয়ম AD-A3 → ৭ দিনের মধ্যে কৈশোরবান্ধব ক্লিনিক্যাল পর্যালোচনা"],
+ next:["Confidential referral code to the Adolescent Friendly Health Corner at Sarishabari UHC. Nothing on her booklet names the reason.","সরিষাবাড়ী উপজেলা স্বাস্থ্য কমপ্লেক্সের কৈশোরবান্ধব স্বাস্থ্য কর্নারে গোপনীয় রেফারেল কোড। তার বুকলেটে কারণের কোনো উল্লেখ নেই।"],
+ to:["Adolescent Friendly Health Corner, Sarishabari Upazila Health Complex","কৈশোরবান্ধব স্বাস্থ্য কর্নার, সরিষাবাড়ী উপজেলা স্বাস্থ্য কমপ্লেক্স"],dir:{fp:["AFHC service provider (female), Sarishabari UHC","কৈশোরবান্ধব কর্নারের সেবাদানকারী (নারী), সরিষাবাড়ী"],days:["Sat–Thu after school hours","শনি–বৃহস্পতি, স্কুল ছুটির পর"],wait:["About 2 days","প্রায় ২ দিন"],cost:FREE,acc:["Private entrance","আলাদা প্রবেশপথ"]},
+ plan:[["Assessed; iron therapy under national protocol","মূল্যায়ন; জাতীয় প্রটোকল অনুযায়ী আয়রন চিকিৎসা"],["Blood tests for a bleeding cause requested","রক্তপাতের কারণ খুঁজতে রক্ত পরীক্ষা দেওয়া হয়েছে"],["Hb recheck in 4 weeks","৪ সপ্তাহ পর Hb পুনরায় পরীক্ষা"],["Period tracking calendar from the কিশোরী যত্ন কিট","কিশোরী যত্ন কিটের মাসিক ট্র্যাকিং ক্যালেন্ডার"]],
+ out:["Completed · seen in 2 days","সম্পন্ন · ২ দিনে দেখা হয়েছে"],sms1:["সখী: Reminder for your visit on Sunday.","সখী: রবিবার আপনার সাক্ষাতের কথা মনে করিয়ে দিচ্ছি।"],sms:["সখী: Your next check is in 4 weeks. Reply 1 if you need help.","সখী: আপনার পরবর্তী চেকআপ ৪ সপ্তাহ পর। সাহায্য লাগলে ১ লিখে উত্তর দিন।"],book:["Health corner visit","স্বাস্থ্য কর্নার সাক্ষাৎ"]},
+{n:8,t:["Woman, 21: PCOS and pelvic pain → Daulatpur UHC","নারী, ২১: পিসিওএস ও তলপেটে ব্যথা → দৌলতপুর উপজেলা স্বাস্থ্য কমপ্লেক্স"],who:["Sumaiya","সুমাইয়া"],age:"21",st:2,place:["Daulatpur Community Clinic","দৌলতপুর কমিউনিটি ক্লিনিক"],wk:NAS,entry:["Came in for painful periods","ব্যথাযুক্ত মাসিকের জন্য এসেছেন"],photo:"kit-reproductive",kits:["reproductive","nutrition"],
+ consent:["Private review; she chooses which questions to answer.","একান্ত পর্যালোচনা; কোন প্রশ্নের উত্তর দেবেন তা তিনি নিজে ঠিক করেন।"],
+ checks:[[["Cycles longer than 35 days","মাসিক চক্র ৩৫ দিনের বেশি"],["Yes (5 periods/year)","হ্যাঁ (বছরে ৫ বার)"],"a"],[["Excess facial or body hair","মুখে বা শরীরে অতিরিক্ত লোম"],Y,"a"],[["Period pain stops work or study","মাসিকের ব্যথায় কাজ বা পড়াশোনা বন্ধ"],["3 days a month","মাসে ৩ দিন"],"a"],[["Pain during sex (private, optional)","সহবাসে ব্যথা (গোপনীয়, ঐচ্ছিক)"],["Answered privately","একান্তে উত্তর দিয়েছেন"],"a"],[["Fever or sudden severe pain","জ্বর বা হঠাৎ তীব্র ব্যথা"],N,"g"]],
+ tests:[[PT,NEG,"g"],[["BMI","BMI"],"27.4","a"],[BP,"118/76 mmHg","g"],[["Random blood glucose","র‍্যান্ডম রক্তে গ্লুকোজ"],"7.1 mmol/L","g"]],
+ flag:"a",reason:[["PCOS symptom criteria met","পিসিওএস উপসর্গের মানদণ্ড পূরণ"],["Pelvic-pain red flags (function lost each month)","তলপেটের ব্যথার সতর্কচিহ্ন (প্রতি মাসে কাজ ব্যাহত)"],["No emergency features","জরুরি অবস্থার কোনো লক্ষণ নেই"]],
+ rule:["Protocol rule PH-A1: symptoms → provider review. The worker does not diagnose PCOS or endometriosis","প্রটোকল নিয়ম PH-A1: উপসর্গ → সেবাদানকারীর পর্যালোচনা। কর্মী পিসিওএস বা এন্ডোমেট্রিওসিস নির্ণয় করেন না"],
+ next:["Refer to gynae OPD at Daulatpur UHC with the symptom record sent ahead.","উপসর্গের রেকর্ড আগাম পাঠিয়ে দৌলতপুর উপজেলা স্বাস্থ্য কমপ্লেক্সের গাইনি বহির্বিভাগে রেফার করুন।"],
+ to:["Gynaecology OPD, Daulatpur Upazila Health Complex","গাইনি বহির্বিভাগ, দৌলতপুর উপজেলা স্বাস্থ্য কমপ্লেক্স"],dir:{fp:["Gynae consultant (female), UHC","গাইনি কনসালট্যান্ট (নারী), উপজেলা স্বাস্থ্য কমপ্লেক্স"],days:["Mon, Wed, Thu","সোম, বুধ, বৃহস্পতি"],wait:["About 6 days","প্রায় ৬ দিন"],cost:["Free consult; ultrasound fee waived for pilot","বিনামূল্যে পরামর্শ; পাইলটে আল্ট্রাসাউন্ড ফি মওকুফ"],acc:["Female provider","নারী সেবাদানকারী"]},
+ plan:[["Assessed; pelvic ultrasound and blood tests ordered","মূল্যায়ন; তলপেটের আল্ট্রাসাউন্ড ও রক্ত পরীক্ষা দেওয়া হয়েছে"],["Pain and cycle plan from the provider","সেবাদানকারীর দেওয়া ব্যথা ও মাসিক চক্র ব্যবস্থাপনা পরিকল্পনা"],["Lifestyle and nutrition support","জীবনযাপন ও পুষ্টি সহায়তা"],["Review in 6 weeks; district gynae if pain persists","৬ সপ্তাহ পর পর্যালোচনা; ব্যথা না কমলে জেলা গাইনি বিভাগে"]],
+ out:["Completed · referral closed with care plan","সম্পন্ন · পরিচর্যা পরিকল্পনাসহ রেফারেল বন্ধ"],sms1:["সখী: Your clinic visit is on Monday at 10 am.","সখী: সোমবার সকাল ১০টায় আপনার ক্লিনিক সাক্ষাৎ।"],sms:["সখী: Your review visit is in 6 weeks.","সখী: আপনার পর্যালোচনা সাক্ষাৎ ৬ সপ্তাহ পর।"],book:["Clinic visit","ক্লিনিক সাক্ষাৎ"]}
+];
+
+/* run order for the demo: journey, girl 6, girl 14, PCOS 21, SRHR 22, pregnancy emergency, cervical screening, diabetes and BP */
+const RUN=[2,6,7,8,5,1,4,3];C.sort((a,b)=>RUN.indexOf(a.n)-RUN.indexOf(b.n));
+const $=id=>document.getElementById(id);
+let ci=0,si=0;const done=new Set();
+const fl={g:[["Green","সবুজ"],"f-g","d-g"],a:[["Amber","হলুদ"],"f-a","d-a"],r:[["Red","লাল"],"f-r","d-r"]};
+const FN=f=>L(fl[f][0]);
+const li=a=>a.map(x=>`<li>${L(x)}</li>`).join("");
+const rows=a=>a.map(([l,v,s])=>`<div class="rw"><i class="dot d-${s}"></i><span>${L(l)}</span><em>${L(v)}</em></div>`).join("");
+const sid=c=>"SK-"+(4100+c.n*37);
+const wn=c=>L(c.wk).split(",")[0];
+const who=(c,age,st)=>`<div class="who"><div class="av">${L(c.who)[0]}</div><div><b>${L(c.who)}, ${L(age??c.age)}</b><small>${L(STAGES[st??c.st])} · ${L(["ID","আইডি"])} ${sid(c)} · ${L(c.place)}</small></div></div>`;
+const head=(t,s)=>`<div class="t">${L(t)}</div><div class="s">${L(s)}</div>`;
+const kv=a=>`<dl class="kv">${a.map(([k,v])=>`<dt>${L(k)}</dt><dd>${L(v)}</dd>`).join("")}</dl>`;
+const blk=(h,b)=>`<div class="blk"><h4>${L(h)}</h4>${b}</div>`;
+const pane=(h,b)=>`<div class="pane"><h5>${L(h)}</h5>${b}</div>`;
+
+const PRG=[
+ [[["Healthy Start for Girls","কন্যাশিশুর সুস্থ সূচনা"],["Girl-sensitive growth, nutrition and anaemia review; development, vision, hearing and disability referral","মেয়েদের বৃদ্ধি, পুষ্টি ও রক্তস্বল্পতা পর্যালোচনা; বিকাশ, দৃষ্টি, শ্রবণ ও প্রতিবন্ধিতার রেফারেল"]],[["Mother–Daughter Nutrition Passport","মা–মেয়ে পুষ্টি পাসপোর্ট"],["Shared nutrition and anaemia record, household diet goals and the age-10 transition prompt","যৌথ পুষ্টি ও রক্তস্বল্পতা রেকর্ড, পরিবারের খাদ্য-লক্ষ্য ও ১০ বছরে পরবর্তী পর্যায়ের প্রম্পট"]]],
+ [[["Structured Menstrual Health Education","কাঠামোবদ্ধ মাসিক স্বাস্থ্য শিক্ষা"],["Puberty and menstrual-health curriculum; normal versus concerning symptoms, with confidential referral","বয়ঃসন্ধি ও মাসিক স্বাস্থ্য পাঠ্যক্রম; স্বাভাবিক বনাম উদ্বেগজনক লক্ষণ, গোপনীয় রেফারেলসহ"]],[["Community Girl Safe Spaces","কমিউনিটি কিশোরী নিরাপদ স্থান"],["Mentor-led girl groups: SRHR, nutrition, life skills, child-marriage prevention and safe disclosure","মেন্টর পরিচালিত কিশোরী দল: প্রজনন স্বাস্থ্য, পুষ্টি, জীবন দক্ষতা, বাল্যবিবাহ প্রতিরোধ ও নিরাপদে কথা বলা"]]],
+ [[["Youth-Friendly SRHR Navigation","তরুণবান্ধব প্রজনন স্বাস্থ্যসেবা নেভিগেশন"],["Confidential counselling, family-planning referral, and STI, HPV and cervical-health information","গোপনীয় পরামর্শ, পরিবার পরিকল্পনা রেফারেল এবং STI, HPV ও জরায়ুমুখ স্বাস্থ্য তথ্য"]],[["Preconception Health Package","গর্ভধারণ-পূর্ব স্বাস্থ্য প্যাকেজ"],["Nutrition, anaemia and NCD review, PCOS symptom referral, and early ANC when pregnancy occurs","পুষ্টি, রক্তস্বল্পতা ও অসংক্রামক রোগ পর্যালোচনা, পিসিওএস উপসর্গে রেফারেল এবং গর্ভধারণে দ্রুত ANC"]]],
+ [[["Perinatal Mental Health and Recovery","প্রসবকালীন মানসিক স্বাস্থ্য ও সুস্থতা"],["Psychosocial review where referral exists, postpartum recovery and the move to family planning","রেফারেল সেবা থাকলে মনোসামাজিক পর্যালোচনা, প্রসব-পরবর্তী সুস্থতা ও পরিবার পরিকল্পনা"]],[["Chronic Pelvic Health Pathway","দীর্ঘমেয়াদি পেলভিক স্বাস্থ্য সেবাপথ"],["Red flags for heavy bleeding and pain, with cancer-screening and specialist referral","অতিরিক্ত রক্তস্রাব ও ব্যথার সতর্কচিহ্ন, ক্যান্সার স্ক্রিনিং ও বিশেষজ্ঞ রেফারেলসহ"]]],
+ [[["Structured Menopause Care","কাঠামোবদ্ধ মেনোপজ সেবা"],["Assessment by qualified providers, linked to bone, heart, metabolic and mood risk","যোগ্য সেবাদানকারীর মূল্যায়ন, হাড়, হৃদ্‌রোগ, বিপাকীয় ও মানসিক ঝুঁকির সাথে সংযুক্ত"]],[["Women’s Healthy Ageing","নারীর সুস্থ বার্ধক্য"],["Falls, mobility, continence, memory and isolation review, with caregiver support","পড়ে যাওয়া, চলাফেরা, প্রস্রাব নিয়ন্ত্রণ, স্মৃতি ও একাকিত্ব পর্যালোচনা, পরিচর্যাকারীর সহায়তাসহ"]]]
+];
+const prgPane=p=>`<div class="pane"><h5>${L(["Programmes for","এই বয়সের কর্মসূচি:"])} ${L(STAGES[p.s])}</h5><div class="prg">${PRG[p.s].map((x,j)=>`<div class="pp"><span class="pt">${L([`Priority ${j+1}`,`অগ্রাধিকার ${j+1}`])}</span><b>${L(x[0])}</b><small>${L(x[1])}</small></div>`).join("")}</div>${p.a===28?`<p class="pn">${L(["Pregnancy and postnatal services apply at any age from 15 to 49.","গর্ভকালীন ও প্রসব-পরবর্তী সেবা ১৫ থেকে ৪৯ বছরের যেকোনো বয়সে প্রযোজ্য।"])}</p>`:""}</div>`;
+function steps(c){
+ if(c.journey)return c.stops.map((p,i)=>({lab:["Age "+p.a,"বয়স "+p.a],sys:[0,1,6],
+  ah:head(["Life-course record","জীবনচক্র রেকর্ড"],["One record · age "+p.a,"একটি রেকর্ড · বয়স "+p.a]),
+  ph:`${who(c,p.a,p.s)}<div class="flag ${fl[p.f][1]}"><b>${FN(p.f)}</b>${L(p.h)}</div>${blk(["At this contact","এই সাক্ষাতে"],`<ul>${li(p.d)}</ul>`)}${blk(["Outcome","ফলাফল"],L(p.o))}`,
+  lh:[["Her Passport","তার পাসপোর্ট"],["One record, six life stages","একটি রেকর্ড, ছয়টি জীবন-পর্যায়"]],
+  lb:`<div class="tl">${c.stops.map((q,j)=>`<button data-j="${j}" class="${j===i?"on":""}"><i class="dot ${fl[q.f][2]}"></i>${L([q.a+" yrs",q.a+" বছর"])}</button>`).join("")}</div>
+   <div class="two">${pane(STAGES[p.s],`${L(p.h)}. ${L(p.o)}.`)}${pane(["Kit handed over","দেওয়া কিট"],`${KITS[p.k][0]}<br><small>${kitsub(p.k)}</small>`)}</div>
+   ${prgPane(p)}
+   ${pane(["Why it matters","কেন গুরুত্বপূর্ণ"],L(["Each stage opens automatically: the age-10, 20, 35 and 50 prompts, and pregnancy. No one has to re-register her or repeat her history.","প্রতিটি পর্যায় নিজে থেকেই চালু হয়: ১০, ২০, ৩৫ ও ৫০ বছর বয়সে, এবং গর্ভধারণে। তাকে আবার নিবন্ধন করতে বা ইতিহাস নতুন করে বলতে হয় না।"]))}`,
+  say:c.say[0],kit:p.k}));
+ const S=[];
+ S.push({k:"reach",lab:["Reach & enrol","নিবন্ধন"],sys:[0,1],ah:head(["Registration","নিবন্ধন"],["Register and consent","নিবন্ধন ও সম্মতি"]),
+  ph:`${who(c)}${blk(["Entry point","যেখানে দেখা হলো"],`${L(c.entry)}<br><small style="color:var(--mut)">${L(["Worker","কর্মী"])}: ${L(c.wk)}</small>`)}${blk(["Consent","সম্মতি"],L(c.consent))}<button class="act">${L(["Open life-stage checklist","জীবন-পর্যায়ের চেকলিস্ট খুলুন"])}</button>`,
+  lh:[["Her Passport","তার পাসপোর্ট"],["Created on enrolment","নিবন্ধনের সময় তৈরি"]],
+  lb:`<div class="two">${pane(["Printed booklet + QR","ছাপানো বুকলেট + QR"],L([`Name, programme ID ${sid(c)}, next visit date. <b>No diagnosis, no sensitive status.</b>`,`নাম, প্রোগ্রাম আইডি ${sid(c)}, পরবর্তী সাক্ষাতের তারিখ। <b>কোনো রোগনির্ণয় বা সংবেদনশীল তথ্য নেই।</b>`]))}${pane(["Linked identifiers","সংযুক্ত পরিচয়"],L(["NID, eHealth ID or birth registration where available; a programme ID if she has none.","জাতীয় পরিচয়পত্র, ই-হেলথ আইডি বা জন্ম নিবন্ধন (যদি থাকে); না থাকলে প্রোগ্রাম আইডি।"]))}</div>${pane(["Life stage opened","চালু হওয়া জীবন-পর্যায়"],`${L(STAGES[c.st])} · ${L(["two priority packages for this stage","এই পর্যায়ের দুটি অগ্রাধিকার প্যাকেজ"])}`)}`});
+ S.push({k:"review",lab:["Review","যাচাই"],sys:[0,2],ah:head(["Life-stage checklist","জীবন-পর্যায়ের চেকলিস্ট"],["Approved, non-diagnostic questions","অনুমোদিত, রোগনির্ণয়বিহীন প্রশ্ন"]),
+  ph:blk(["Questions","প্রশ্ন"],rows(c.checks))+blk(["Point-of-care tests","তাৎক্ষণিক পরীক্ষা"],rows(c.tests)),
+  lh:[["Protocol rules","প্রটোকল নিয়ম"],["Checked on the device, offline","ডিভাইসেই যাচাই, অফলাইনেও"]],
+  lb:pane(["What the app is checking","অ্যাপ যা যাচাই করছে"],`<ul>${li(c.reason)}</ul>`)+pane(["Rule","নিয়ম"],L(c.rule))+pane(["Human in the loop","সিদ্ধান্তে মানুষ"],L(["The app advises, the worker guides, and a qualified provider makes the clinical decision. AI risk scoring is added only after validation on Bangladeshi data.","অ্যাপ পরামর্শ দেয়, কর্মী পথ দেখান, আর ক্লিনিক্যাল সিদ্ধান্ত নেন যোগ্য সেবাদানকারী। বাংলাদেশি তথ্যে যাচাইয়ের পরেই কেবল AI ঝুঁকি-স্কোর যুক্ত হবে।"]))});
+ S.push({k:"flag",lab:["Flag","ঝুঁকি সংকেত"],sys:[0,2],ah:head(["Risk flag","ঝুঁকি সংকেত"],["With its reason","কারণসহ"]),
+  ph:`<div class="flag ${fl[c.flag][1]}"><b>${FN(c.flag)}</b><ul>${li(c.reason)}</ul></div>${blk(["Next step","পরবর্তী পদক্ষেপ"],L(c.next))}<button class="act ${c.flag==="r"?"red":""}">${L(c.rems?["Call REMS Connect","REMS কানেক্টে কল করুন"]:["Create referral","রেফারেল তৈরি করুন"])}</button>`,
+  lh:[["One flag, three routes","একটি সংকেত, তিনটি পথ"],""],
+  lb:`<div class="two">${pane(["Green","সবুজ"],L(["Advice under protocol and a recall date.","প্রটোকল অনুযায়ী পরামর্শ ও পুনরায় দেখার তারিখ।"]))}${pane(["Amber","হলুদ"],L(["A qualified provider decides, through a confidential referral with the record sent ahead.","যোগ্য সেবাদানকারী সিদ্ধান্ত নেন, গোপনীয় রেফারেলের মাধ্যমে, রেকর্ড আগাম পাঠিয়ে।"]))}</div>${pane(["Red","লাল"],L(["Obstetric and medical emergencies go straight to REMS Connect. Violence and self-harm concerns follow the safeguarding path.","প্রসূতি ও চিকিৎসাজনিত জরুরি অবস্থা সরাসরি REMS কানেক্টে যায়। সহিংসতা ও আত্মক্ষতির উদ্বেগ সুরক্ষা পথে যায়।"]))}${pane(["This case","এই কেস"],`<b>${FN(c.flag)}</b>: ${L(c.rule)}`)}`});
+ if(c.rems){const R=c.rems;
+  S.push({k:"rh",lab:["REMS hand-off","REMS হস্তান্তর"],sys:[0,5],ah:head(["REMS Connect","REMS কানেক্ট"],["Emergency hand-off","জরুরি হস্তান্তর"]),
+   ph:`<div class="flag f-r"><b>${L(["Calling REMS hub…","REMS হাবে কল হচ্ছে…"])}</b>${L(["Connected. Case shared.","সংযুক্ত। কেস পাঠানো হয়েছে।"])}</div>${blk(["Sent to REMS","REMS-এ পাঠানো হয়েছে"],`<ul>${li(R.sent)}</ul>`)}${blk(["If the network is down","নেটওয়ার্ক না থাকলে"],L(["Worker phones the REMS hub; the case syncs later.","কর্মী ফোনে REMS হাবে জানান; নেটওয়ার্ক ফিরলে তথ্য সিঙ্ক হয়।"]))}`,
+   lh:[["REMS Connect","REMS কানেক্ট"],["Data-minimal emergency packet","ন্যূনতম তথ্যের জরুরি প্যাকেট"]],
+   lb:`<div class="two">${pane(["REMS receives","REMS যা পায়"],`<ul>${li(R.sent)}</ul>`)}${pane(["REMS never sees","REMS কখনো দেখে না"],`<ul>${R.never.map(x=>`<li class="no">${L(x)}</li>`).join("")}</ul>`)}</div>`});
+  S.push({k:"rr",lab:["REMS response","REMS সাড়া"],sys:[5,4],ah:head(["Response","সাড়া"],["Tracked live","সরাসরি অনুসরণ"]),
+   ph:`<div class="flag f-r"><b>${L(["Priority","অগ্রাধিকার"])} ${L(R.pri)}</b>${L(["Vehicle assigned · ETA","গাড়ি নির্ধারিত · পৌঁছাতে"])} ${L(R.eta)}</div>${blk(["Receiving facility","গ্রহণকারী হাসপাতাল"],L(R.fac))}${blk(["While waiting","অপেক্ষার সময়"],L(["Stay with her, left side, repeat BP every 15 min and record.","তার পাশে থাকুন, বাম কাতে শুইয়ে রাখুন, প্রতি ১৫ মিনিটে রক্তচাপ মেপে লিখে রাখুন।"]))}`,
+   lh:[["REMS Connect dispatcher","REMS কানেক্ট ডিসপ্যাচার"],""],
+   lb:kv([[["Priority","অগ্রাধিকার"],`<b class="no">${L(R.pri)}</b>`],[["Vehicle","গাড়ি"],R.veh],[["ETA","পৌঁছানোর সময়"],R.eta],[["Facility","হাসপাতাল"],R.fac],[["Status","অবস্থা"],["En route → handover","পথে → হস্তান্তর"]]])+pane(["Why linked","কেন সংযুক্ত"],L(["In the 2016 national survey, 19% of maternal deaths happened in transit. REMS turns the worker's call into a coordinated transfer.","২০১৬ সালের জাতীয় জরিপে ১৯% মাতৃমৃত্যু হয়েছিল পথে। REMS কর্মীর একটি কলকে সমন্বিত স্থানান্তরে পরিণত করে।"]))});
+ }else{
+  S.push({k:"refer",lab:["Refer","রেফার"],sys:[0,3],ah:head(["Referral","রেফারেল"],["Confidential, tracked","গোপনীয়, অনুসরণযোগ্য"]),
+   ph:`${who(c)}${blk(["Refer to","রেফার করা হচ্ছে"],`<b>${L(c.to)}</b>`)}${blk(["Sent ahead","আগাম পাঠানো তথ্য"],L(["Reason, checklist answers and test results.","কারণ, চেকলিস্টের উত্তর ও পরীক্ষার ফলাফল।"])+(c.priv?" <b>"+L(["Privacy mode: neutral wording on all messages.","গোপনীয়তা মোড: সব বার্তায় নিরপেক্ষ ভাষা।"])+"</b>":""))}<button class="act">${L(["Send referral and set reminder","রেফারেল পাঠান ও রিমাইন্ডার দিন"])}</button>`,
+   lh:[["Verified referral directory","যাচাইকৃত রেফারেল ডিরেক্টরি"],["Service checked before screening starts","স্ক্রিনিং শুরুর আগেই সেবা যাচাই"]],
+   lb:kv([[["Service","সেবা"],c.to],[["Focal person","ফোকাল পারসন"],c.dir.fp],[["Days","দিন"],c.dir.days],[["Expected wait","সম্ভাব্য অপেক্ষা"],c.dir.wait],[["Cost","খরচ"],c.dir.cost],[["Access","প্রবেশযোগ্যতা"],c.dir.acc]])+pane(["Owner","দায়িত্বপ্রাপ্ত"],L([`${L(c.wk)} owns this referral. If it passes its time limit, the supervisor is alerted.`,`এই রেফারেলের দায়িত্ব ${L(c.wk)}-এর। সময়সীমা পেরোলে সুপারভাইজারকে সতর্ক করা হয়।`]))});
+  if(c.priv)S.push({k:"priv",lab:["Privacy","গোপনীয়তা"],sys:[1],ah:head(["Privacy","গোপনীয়তা"],["What others can see","অন্যরা যা দেখতে পায়"]),
+   ph:blk(["Shared family phone","পরিবারের সাথে ভাগ করা ফোন"],`<div class="sms">${L(c.sms1||c.sms)}</div>`)+blk(["Locked screen","লক স্ক্রিন"],L(["সখী · 1 new message","সখী · ১টি নতুন বার্তা"]))+blk(["Printed booklet","ছাপানো বুকলেট"],L(c.book)+" · "+L(["date","তারিখ"])),
+   lh:[["Same visit, three views","একই সাক্ষাৎ, তিনটি দৃশ্য"],["Private by design","নকশাতেই গোপনীয়"]],
+   lb:`<div class="two">${pane(["Shared phone and booklet show","ভাগ করা ফোন ও বুকলেটে যা দেখা যায়"],`<div class="sms">${L(c.sms1||c.sms)}</div><p style="margin:8px 0 0">${L(c.book)}. ${L(["Nothing names contraception.","কোথাও জন্মনিয়ন্ত্রণের উল্লেখ নেই।"])}</p>`)}${pane(["Her clinician sees (role-based)","তার চিকিৎসক যা দেখেন (ভূমিকাভিত্তিক)"],kv([[["Reason","কারণ"],c.pv.r],[["Note","নোট"],c.pv.n],[["Safety","নিরাপত্তা"],c.pv.s]]))}</div>${pane(["Logged","লগ রাখা হয়"],L(["Every view of her record is logged. Violence and mental-health data are stored separately.","তার রেকর্ড প্রতিবার কে দেখল তা লগ করা হয়। সহিংসতা ও মানসিক স্বাস্থ্যের তথ্য আলাদা রাখা হয়।"]))}`});
+  S.push({k:"recv",lab:["Received","গ্রহণ"],sys:[4],ah:head(["Referral received","রেফারেল গৃহীত"],["Status in real time","তাৎক্ষণিক অবস্থা"]),
+   ph:blk(["Status","অবস্থা"],rows([[["Sent","পাঠানো হয়েছে"],["Day 0","দিন ০"],"g"],[["Accepted by service","সেবাকেন্দ্র গ্রহণ করেছে"],["Day 0","দিন ০"],"g"],[["Reminder sent to her","তাকে রিমাইন্ডার পাঠানো হয়েছে"],["Day 1","দিন ১"],"a"],[["Seen","দেখা হয়েছে"],["pending","অপেক্ষমাণ"],"b"]]))+blk(["Message she received","তার পাওয়া বার্তা"],`<div class="sms">${L(c.sms1||c.sms)}</div>`),
+   lh:[["Receiving clinician","গ্রহণকারী চিকিৎসক"],c.to],
+   lb:kv([[["Patient","রোগী"],`${L(c.who)}, ${L(c.age)}`],[["From","প্রেরক"],c.wk],[["Flag","সংকেত"],`<i class="dot ${fl[c.flag][2]}"></i> ${FN(c.flag)}`],[["Reason","কারণ"],c.reason[0]]])+pane(["Record sent ahead","আগাম পাঠানো রেকর্ড"],rows(c.tests.slice(0,3)))+`<button class="act">${L(["Accept · then return care plan","গ্রহণ করুন · তারপর পরিচর্যা পরিকল্পনা ফেরত দিন"])}</button>`});
+  if(c.hop)S.push({k:"hop",lab:["Escalate","পরবর্তী ধাপ"],sys:[4,3],ah:head(["Second step","দ্বিতীয় ধাপ"],["Result and onward referral","ফলাফল ও পরবর্তী রেফারেল"]),
+   ph:`<div class="flag f-a"><b>${FN("a")}</b>${L(c.hop.res)}</div>${blk(["Onward referral","পরবর্তী রেফারেল"],`<b>${L(c.hop.to)}</b><br><small>${L(c.hop.why)}</small>`)}${c.sms2?blk(["Message she received","তার পাওয়া বার্তা"],`<div class="sms">${L(c.sms2)}</div>`):""}${blk(["Still one owner","দায়িত্ব একজনেরই"],L([`${L(c.wk)} keeps the referral until the hospital returns a plan.`,`হাসপাতাল পরিকল্পনা ফেরত না দেওয়া পর্যন্ত রেফারেলের দায়িত্ব ${L(c.wk)}-এর।`]))}`,
+   lh:[["Two-step referral","দুই ধাপের রেফারেল"],["One loop, not two slips of paper","দুটি কাগজের স্লিপ নয়, একটি চক্র"]],
+   lb:kv([[["Step 1","ধাপ ১"],["VIA at UHC → positive","উপজেলায় VIA → পজিটিভ"]],[["Step 2","ধাপ ২"],c.hop.to],[["Transport","যাতায়াত"],["Navigator arranges; cost recorded","নেভিগেটর ব্যবস্থা করেন; খরচ লিপিবদ্ধ"]],[["Escalation","এস্কেলেশন"],["Supervisor alert if not seen in 14 days","১৪ দিনে দেখা না হলে সুপারভাইজারকে সতর্কবার্তা"]]])});
+ }
+ S.push({k:"closed",lab:["Closed","সম্পন্ন"],sys:[4,1,6],close:true,ah:head(["Completed","সম্পন্ন"],["Care plan returned","পরিচর্যা পরিকল্পনা ফেরত"]),
+  ph:`<div class="flag f-g"><b>${L(["Referral closed","রেফারেল সম্পন্ন"])}</b>${L(c.out)}</div>${blk(["Care plan","পরিচর্যা পরিকল্পনা"],`<ul>${li(c.plan)}</ul>`)}${blk(["Kit handed over","দেওয়া কিট"],c.kits.map(k=>KITS[k][0]).join(" · "))}`,
+  lh:[["Back to her Passport and the dashboard","তার পাসপোর্ট ও ড্যাশবোর্ডে ফেরত"],["The loop closes","চক্র সম্পূর্ণ"]],
+  lb:`<div class="two">${pane(["Her phone shows","তার ফোনে দেখা যায়"],`<div class="sms">${L(c.sms)}</div>`)}${pane(["Outcome recorded","ফলাফল লিপিবদ্ধ"],L(["Completed, declined, unreachable, transferred or died. <b class='ok'>Completed</b> means she was seen and a care plan returned.","সম্পন্ন, প্রত্যাখ্যাত, যোগাযোগ করা যায়নি, স্থানান্তরিত বা মৃত্যু। <b class='ok'>সম্পন্ন</b> মানে তাকে দেখা হয়েছে এবং পরিচর্যা পরিকল্পনা ফেরত এসেছে।"]))}</div>${pane(["Manager dashboard","ম্যানেজার ড্যাশবোর্ড"],L([`Referral counted for ${L(STAGES[c.st])}. Scroll down to see it added.`,`রেফারেলটি ${L(STAGES[c.st])} পর্যায়ে গণনা হয়েছে। নিচে স্ক্রল করে দেখুন।`]))}`});
+ return S.map((s,i)=>({...s,say:c.say?c.say[Math.min(i,c.say.length-1)]:auto(c,s)}));
+}
+function auto(c,s){const w=wn(c),A={
+ reach:[`${w} enrols ${L(c.who)} (${L(c.age)}). Entry point: ${L(c.entry)}. Enrolment is voluntary, and her booklet carries no sensitive label.`,`${L(c.who)} (${L(c.age)})-এর সাথে ${w}-এর দেখা হয় — ${L(c.entry)}। নিবন্ধন স্বেচ্ছামূলক, আর তার বুকলেটে কোনো সংবেদনশীল তথ্য থাকে না।`],
+ review:["The worker asks approved questions in Bangla and enters test results. The app checks them against protocol rules on the device, even offline.","কর্মী বাংলায় অনুমোদিত প্রশ্ন করেন এবং পরীক্ষার ফল লেখেন। অ্যাপ ডিভাইসেই, অফলাইনেও, প্রটোকল নিয়মের সাথে মিলিয়ে দেখে।"],
+ flag:[`${FN(c.flag)} flag, with the reason on screen. The worker never diagnoses: ${c.flag==="g"?"a routine referral is booked.":"a qualified provider decides."}`,`${FN(c.flag)} সংকেত, কারণসহ স্ক্রিনে দেখানো। কর্মী কখনো রোগনির্ণয় করেন না: ${c.flag==="g"?"নিয়মিত রেফারেলের সময় নির্ধারণ করা হয়।":"সিদ্ধান্ত নেন যোগ্য সেবাদানকারী।"}`],
+ refer:[`The referral goes to a verified service: ${L(c.to)}. It has a named focal person, an expected wait and a cost known in advance.`,`রেফারেল যায় একটি যাচাইকৃত সেবায়: ${L(c.to)}। সেখানে একজন নির্দিষ্ট ফোকাল পারসন আছেন, অপেক্ষার সময় ও খরচ আগে থেকেই জানা।`],
+ priv:["This is the key safety feature. A shared phone or booklet shows nothing sensitive, and her clinician sees only what the role needs.","এটিই মূল নিরাপত্তা বৈশিষ্ট্য। ভাগ করা ফোন বা বুকলেটে সংবেদনশীল কিছুই দেখা যায় না, আর তার চিকিৎসক শুধু তার ভূমিকার জন্য প্রয়োজনীয় তথ্য দেখেন।"],
+ recv:["The receiving service accepts the referral and sees the record sent ahead. She gets a neutral reminder.","গ্রহণকারী সেবা রেফারেল গ্রহণ করে এবং আগাম পাঠানো রেকর্ড দেখে। তিনি নিরপেক্ষ ভাষায় একটি রিমাইন্ডার পান।"],
+ hop:["The first service finds something, and the referral moves on to the next level. It stays one loop with one owner.","প্রথম সেবাকেন্দ্রে কিছু পাওয়া গেছে, তাই রেফারেল পরের স্তরে যায়। তবু এটি একটিই চক্র, দায়িত্ব একজনের।"],
+ closed:["The care plan comes back to her record. The referral closes with a recorded outcome, and the dashboard updates.","পরিচর্যা পরিকল্পনা তার রেকর্ডে ফিরে আসে। ফলাফল লিপিবদ্ধ করে রেফারেল বন্ধ হয়, আর ড্যাশবোর্ড হালনাগাদ হয়।"]};
+ return A[s.k]||""}
+const kitsub=k=>lang==="bn"?KITS[k][3]:KITS[k][1];
+
+/* Bangla numerals: convert digits in text nodes, but keep codes such as SK-4137 or ANC-R3 */
+const BD="০১২৩৪৫৬৭৮৯";
+function numerals(root){if(lang!=="bn")return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest("script,style,pre")?2:1});let n;
+ while(n=w.nextNode()){const t=n.nodeValue;if(/\d/.test(t))n.nodeValue=t.replace(/[A-Za-z]+-?[A-Za-z]*\d[\w-]*|\d/g,m=>m.length===1&&/\d/.test(m)?BD[m]:m)}}
+
+function statics(){
+ document.documentElement.lang=lang;
+ for(const e of document.querySelectorAll("[data-bn]")){if(e.dataset.en==null)e.dataset.en=e.textContent;e.textContent=lang==="bn"?e.dataset.bn:e.dataset.en}
+ for(const b of document.querySelectorAll(".lang button"))b.setAttribute("aria-pressed",b.dataset.l===lang);
+ $("lt").textContent=lang==="bn"?"EN":"বাং";
+ $("sbn").textContent=L(["সখী Field App","সখী ফিল্ড অ্যাপ"]);
+ $("nav").innerHTML=[["Home","হোম"],["Lists","তালিকা"],["Referrals","রেফারেল"],["Support","সাপোর্ট"]].map((x,i)=>`<span class="${i?"":"on"}">${L(x)}</span>`).join("");
+ $("prev").textContent=L(["← Back","← পেছনে"]);
+ $("kg").innerHTML=Object.entries(KITS).map(([k,v])=>`<figure><img loading="lazy" src="assets/kit-${k}.jpg" alt="${v[1]} kit"><figcaption>${v[0]}<small>${lang==="bn"?v[3]:v[1]+" · "+v[2]}</small></figcaption></figure>`).join("");
+}
+
+/* ---------- National data exchange: what leaves সখী at each step, to which national system ---------- */
+const SY={shr:[["Shareable Health Record (SHR)","শেয়ারযোগ্য হেলথ রেকর্ড (SHR)"],"#3571A4"],dhis:[["DHIS2 · DGHS","DHIS2 · স্বাস্থ্য অধিদপ্তর"],"#2E7D4F"],dgfp:[["DHIS2 / eMIS · DGFP","DHIS2 / eMIS · পরিবার পরিকল্পনা"],"#8A5A00"],rems:[["REMS Connect","REMS কানেক্ট"],"#C62828"],fac:[["Receiving facility","গ্রহণকারী সেবাকেন্দ্র"],"#5E5148"],reg:[["Facility registry","ফ্যাসিলিটি রেজিস্ট্রি"],"#5E5148"],sms:[["SMS gateway","SMS গেটওয়ে"],"#5E5148"],loc:[["সখী FHIR store","সখী FHIR স্টোর"],"#A3560A"]};
+const STX={sent:["Sent","পাঠানো"],recv:["Received","পাওয়া"],kept:["Kept in সখী","সখীতেই থাকে"],held:["Withheld","আটকে রাখা"]};
+const IDT={NID:["National ID (NID)","জাতীয় পরিচয়পত্র (NID)"],BRN:["Birth registration (BDRIS)","জন্ম নিবন্ধন (BDRIS)"]};
+const M=(d,sys,res,n,st)=>({d,sys,res,n,st});
+const XD={
+ 1:{id:"NID",prio:"stat",dh:[["Maternal complication referred: severe pre-eclampsia","মাতৃ জটিলতা রেফার: তীব্র প্রি-এক্লাম্পসিয়া"],["ANC contact at 32 weeks","৩২ সপ্তাহে ANC সাক্ষাৎ"]]},
+ 3:{id:"NID",dh:[["Hypertension newly registered, women 50+","নতুন নিবন্ধিত উচ্চ রক্তচাপ, নারী ৫০+"],["Diabetes newly registered, women 50+","নতুন নিবন্ধিত ডায়াবেটিস, নারী ৫০+"]]},
+ 4:{id:"NID",dh:[["Women 30–60 screened by VIA","VIA স্ক্রিনিং, নারী ৩০–৬০"],["VIA positive, referred for colposcopy","VIA পজিটিভ, কলপোস্কোপিতে রেফার"]]},
+ 5:{id:"NID",sens:true,dh:[],dgfp:[["FP counselling, women 20–34","পরিবার পরিকল্পনা পরামর্শ, নারী ২০–৩৪"],["Contraceptive method provided, by method","জন্মনিয়ন্ত্রণ পদ্ধতি প্রদান, পদ্ধতি অনুযায়ী"]]},
+ 6:{id:"BRN",dh:[["Girls 5–9: moderate anaemia referred","কন্যাশিশু ৫–৯: মাঝারি রক্তস্বল্পতা রেফার"],["Girls 5–9: thinness referred","কন্যাশিশু ৫–৯: কৃশতা রেফার"]]},
+ 7:{id:"BRN",conf:true,dh:[["Adolescent girls: heavy menstrual bleeding referred","কিশোরী: অতিরিক্ত মাসিক রক্তস্রাব রেফার"],["Adolescent girls: moderate anaemia","কিশোরী: মাঝারি রক্তস্বল্পতা"]]},
+ 8:{id:"NID",conf:true,dh:[["Women 20–34: gynaecology referral","নারী ২০–৩৪: গাইনি রেফারেল"]]}
+};
+const JX=[
+ [M("out","shr","Patient",["Enrolled with birth registration; Health ID issued","জন্ম নিবন্ধন দিয়ে নিবন্ধন; হেলথ আইডি প্রদান"],"sent"),M("out","shr","Observation × 3",["Growth, Hb, vision and hearing (LOINC)","বৃদ্ধি, Hb, দৃষ্টি ও শ্রবণ (LOINC)"],"sent"),M("out","dhis","MeasureReport",["Data value +1: girls 5–9, growth review","ডেটা ভ্যালু +১: কন্যাশিশু ৫–৯, বৃদ্ধি পর্যালোচনা"],"sent")],
+ [M("in","shr","Patient",["Same Health ID: her record follows her into adolescence","একই হেলথ আইডি: রেকর্ড কৈশোরেও তার সাথে"],"recv"),M("out","fac","ServiceRequest + Task",["To the Adolescent Friendly Health Corner, UHC","কৈশোরবান্ধব স্বাস্থ্য কর্নার, উপজেলায়"],"sent"),M("out","shr","CarePlan",["Confidentiality label R: treating clinicians only","গোপনীয়তা লেবেল R: শুধু চিকিৎসকেরা দেখেন"],"sent"),M("out","dhis","MeasureReport",["Data value +1: adolescent HMB referral completed","ডেটা ভ্যালু +১: কিশোরীর অতিরিক্ত রক্তস্রাব রেফারেল সম্পন্ন"],"sent")],
+ [M("out","shr","—",["Contraception visit: security label R, not shared","জন্মনিয়ন্ত্রণ সাক্ষাৎ: নিরাপত্তা লেবেল R, শেয়ার হয় না"],"held"),M("out","dgfp","MeasureReport",["Data value +1: FP counselling, women 20–34 (count only)","ডেটা ভ্যালু +১: পরিবার পরিকল্পনা পরামর্শ, নারী ২০–৩৪ (শুধু সংখ্যা)"],"sent")],
+ [M("out","shr","Encounter + Observation",["ANC contact 1 and Hb 9.6 g/dL","প্রথম ANC সাক্ষাৎ ও Hb ৯.৬ g/dL"],"sent"),M("out","dhis","MeasureReport",["Data values: ANC1 +1, anaemia in pregnancy +1","ডেটা ভ্যালু: ANC1 +১, গর্ভকালীন রক্তস্বল্পতা +১"],"sent"),M("out","dgfp","MeasureReport",["Data value +1: postpartum FP counselling (count only)","ডেটা ভ্যালু +১: প্রসব-পরবর্তী পরিবার পরিকল্পনা পরামর্শ (শুধু সংখ্যা)"],"sent")],
+ [M("out","shr","Observation",["VIA result: negative","VIA ফলাফল: নেগেটিভ"],"sent"),M("out","dhis","MeasureReport",["Data value +1: women 30–60 screened by VIA","ডেটা ভ্যালু +১: VIA স্ক্রিনিং, নারী ৩০–৬০"],"sent")],
+ [M("out","shr","Observation × 2",["BP 146/92 and random glucose 7.2 mmol/L","রক্তচাপ ১৪৬/৯২ ও র‍্যান্ডম গ্লুকোজ ৭.২ mmol/L"],"sent"),M("out","fac","ServiceRequest + Task",["To the NCD corner, UHC","এনসিডি কর্নার, উপজেলায়"],"sent"),M("out","dhis","MeasureReport",["Data value +1: NCD screening, women 50+","ডেটা ভ্যালু +১: এনসিডি স্ক্রিনিং, নারী ৫০+"],"sent")]
+];
+const hid=c=>"HID-"+(98000000+c.n*7351);
+function msgs(c,s,i){
+ if(c.journey)return JX[i]||[];
+ const x=XD[c.n]||{dh:[]},id=IDT[x.id||"NID"],st=L(STAGES[c.st]);
+ const tn=c.tests.map(t=>L(t[0])).join(", ");
+ switch(s.k){
+ case"reach":return[M("out","shr","Patient",[`Look up by ${L(id)} to match her Health ID`,`${L(id)} দিয়ে খুঁজে হেলথ আইডি মেলানো`],"sent"),M("in","shr","Patient",[`Health ID ${hid(c)} matched: one record for life`,`হেলথ আইডি ${hid(c)} মিলেছে: আজীবন একটি রেকর্ড`],"recv"),M("loc","loc","Consent",[c.rems?"Enrolment consent, including emergency sharing with REMS":"Enrolment and reminder consent",c.rems?"নিবন্ধনের সম্মতি, REMS-এর সাথে জরুরি তথ্য ভাগাভাগিসহ":"নিবন্ধন ও রিমাইন্ডারের সম্মতি"],"kept")];
+ case"review":return[M("loc","loc","QuestionnaireResponse",["Life-stage checklist answers","জীবন-পর্যায়ের চেকলিস্টের উত্তর"],"kept"),M("out","shr",`Observation × ${c.tests.length}`,x.sens?["Restricted visit: results stay in সখী","সংরক্ষিত সাক্ষাৎ: ফলাফল সখীতেই থাকে"]:[`${tn}, coded with LOINC`,`${tn}, LOINC কোডসহ`],x.sens?"held":"sent")];
+ case"flag":return[M("loc","loc","Flag + RiskAssessment",[`${FN(c.flag)} flag; ${L(c.rule).split(":")[0]} via PlanDefinition`,`${FN(c.flag)} সংকেত; ${L(c.rule).split(":")[0]}, PlanDefinition দিয়ে`],"kept")];
+ case"refer":return[M("in","reg","HealthcareService",["Verified service and focal person from the facility registry","ফ্যাসিলিটি রেজিস্ট্রি থেকে যাচাইকৃত সেবা ও ফোকাল পারসন"],"recv"),M("out","fac","ServiceRequest + Task",[`To ${L(c.to)}, via OpenHIM; owner ${wn(c)}${x.sens||x.conf?"; label R":""}`,`${L(c.to)}-এ, OpenHIM দিয়ে; দায়িত্বে ${wn(c)}${x.sens||x.conf?"; লেবেল R":""}`],"sent")];
+ case"priv":return[M("out","sms","Communication",["Neutral reminder text only","শুধু নিরপেক্ষ রিমাইন্ডার"],"sent"),M("out","shr","—",["Nothing about this visit goes to SHR (security label R)","এই সাক্ষাতের কিছুই SHR-এ যায় না (নিরাপত্তা লেবেল R)"],"held"),M("out","dhis","—",["No individual record goes to DHIS2, ever","DHIS2-এ কখনো ব্যক্তিগত রেকর্ড যায় না"],"held")];
+ case"recv":return[M("in","fac","Task",["status = accepted by the receiving service","status = accepted, সেবাকেন্দ্র গ্রহণ করেছে"],"recv"),M("out","sms","Communication",["Neutral reminder to her phone","তার ফোনে নিরপেক্ষ রিমাইন্ডার"],"sent")];
+ case"hop":return[M("in","fac","Observation",["VIA result: positive","VIA ফলাফল: পজিটিভ"],"recv"),M("out","fac","ServiceRequest + Task",[`Onward to ${L(c.hop.to)}; same owner`,`${L(c.hop.to)}-এ পরবর্তী রেফারেল; দায়িত্ব একই`],"sent")];
+ case"rh":return[M("out","rems","Bundle",["Patient (minimal), Observation × 2, ServiceRequest priority stat","Patient (ন্যূনতম), Observation × ২, ServiceRequest priority stat"],"sent"),M("out","rems","—",["Contraception, mental-health and violence records","জন্মনিয়ন্ত্রণ, মানসিক স্বাস্থ্য ও সহিংসতার রেকর্ড"],"held")];
+ case"rr":return[M("in","rems","Task",["status = in-progress; vehicle on the way","status = in-progress; গাড়ি পথে"],"recv"),M("in","rems","Encounter",["Handover at District Hospital (CEmOC)","জেলা হাসপাতালে হস্তান্তর (CEmOC)"],"recv")];
+ case"closed":return[M("in",c.rems?"rems":"fac","Encounter + CarePlan",["Care summary and plan returned","চিকিৎসার সারাংশ ও পরিকল্পনা ফেরত"],"recv"),M("loc","loc","Task",["status = completed; outcome recorded","status = completed; ফলাফল লিপিবদ্ধ"],"kept"),
+  x.sens?M("out","shr","—",["Visit stays out of SHR (restricted)","সাক্ষাৎটি SHR-এর বাইরে থাকে (সংরক্ষিত)"],"held"):M("out","shr","Encounter + CarePlan",[x.conf?"To her Personal Health Profile, label R: treating clinicians only":"To her Personal Health Profile",x.conf?"তার পার্সোনাল হেলথ প্রোফাইলে, লেবেল R: শুধু চিকিৎসকেরা দেখেন":"তার পার্সোনাল হেলথ প্রোফাইলে"],"sent"),
+  ...(x.dh||[]).map(d=>M("out","dhis","MeasureReport",[`Data value +1: ${d[0]}`,`ডেটা ভ্যালু +১: ${d[1]}`],"sent")),
+  ...(x.dgfp||[]).map(d=>M("out","dgfp","MeasureReport",[`Data value +1: ${d[0]} (count only)`,`ডেটা ভ্যালু +১: ${d[1]} (শুধু সংখ্যা)`],"sent")),
+  M("out",x.sens?"dgfp":"dhis","MeasureReport",[`Data value +1: priority referral completed, ${st}`,`ডেটা ভ্যালু +১: অগ্রাধিকার রেফারেল সম্পন্ন, ${st}`],"sent")];
+ }return[];
+}
+const LO={"Blood pressure":["85354-9","Blood pressure panel"],"Haemoglobin":["718-7","Hemoglobin [Mass/volume] in Blood"],"Random blood glucose":["15074-8","Glucose [Moles/volume] in Blood"],"Pregnancy test":["2106-3","Choriogonadotropin (pregnancy test) [Presence] in Urine"],"Weight / height":["29463-7","Body weight"],"Urine protein (dipstick)":["20454-5","Protein [Presence] in Urine by Test strip"]};
+function fhir(c,s,i){
+ const pid="Patient/"+sid(c).toLowerCase(),x=XD[c.n]||{},R=[{system:"http://terminology.hl7.org/CodeSystem/v3-Confidentiality",code:"R"}];
+ if(c.journey){const p=c.stops[i];return{resourceType:"Encounter",status:"finished",class:{code:"AMB"},subject:{reference:pid},period:{start:`${2026-56+p.a}-03-01`},serviceType:{text:L(p.h)}}}
+ switch(s.k){
+ case"reach":return{resourceType:"Patient",id:sid(c).toLowerCase(),identifier:[{system:"urn:sample:bd-health-id",value:hid(c)},{system:x.id==="BRN"?"urn:sample:bd-birth-registration":"urn:sample:bd-nid",value:"[sample]"}],gender:"female",address:[{text:L(c.place)}]};
+ case"review":{const t=c.tests.find(t=>LO[t[0][0]])||c.tests[0],k=t[0][0],lo=LO[k],v=L(t[1]),o={resourceType:"Observation",status:"final",code:{coding:lo?[{system:"http://loinc.org",code:lo[0],display:lo[1]}]:[],text:k},subject:{reference:pid}};
+  if(k==="Blood pressure"){const m=v.match(/(\d+)\/(\d+)/);o.component=[{code:{coding:[{system:"http://loinc.org",code:"8480-6",display:"Systolic blood pressure"}]},valueQuantity:{value:+m[1],unit:"mm[Hg]"}},{code:{coding:[{system:"http://loinc.org",code:"8462-4",display:"Diastolic blood pressure"}]},valueQuantity:{value:+m[2],unit:"mm[Hg]"}}]}
+  else if(/g\/dL|mmol\/L|kg/.test(v)){const m=v.match(/[\d.]+/);o.valueQuantity={value:+m[0],unit:v.includes("g/dL")?"g/dL":v.includes("mmol")?"mmol/L":"kg"}}else o.valueString=v;
+  if(x.sens)o.meta={security:R};return o}
+ case"flag":return{resourceType:"Flag",status:"active",category:[{text:fl[c.flag][0][0].toLowerCase()}],code:{text:c.rule[0]},subject:{reference:pid}};
+ case"refer":case"hop":case"rh":{const o={resourceType:"ServiceRequest",status:"active",intent:"order",priority:c.rems?"stat":c.flag==="r"?"urgent":"routine",subject:{reference:pid},requester:{display:c.wk[0]},performer:[{display:s.k==="hop"?c.hop.to[0]:c.to[0]}],reasonCode:[{text:c.reason[0][0]}]};if(x.sens||x.conf)o.meta={security:R};return o}
+ case"priv":return{resourceType:"Communication",status:"completed",subject:{reference:pid},medium:[{text:"SMS"}],payload:[{contentString:(c.sms1||c.sms)[1]}]};
+ case"recv":case"rr":return{resourceType:"Task",status:s.k==="rr"?"in-progress":"accepted",intent:"order",focus:{reference:"ServiceRequest/ref-"+c.n},for:{reference:pid},owner:{display:c.wk[0]},restriction:{period:{end:"2027-01-12"}}};
+ case"closed":return{resourceType:"MeasureReport",status:"complete",type:"summary",measure:"Measure/shokhi-priority-referral-completed",period:{start:"2027-01-01",end:"2027-01-31"},group:[{code:{text:`${STAGES[c.st][0]}`},population:[{code:{text:"completed with care plan"},count:BASE[c.st][2]+1}]}]};
+ }return{}}
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[m]);
+let dxAll=false,dxJson=false;
+function dxRender(c,S){
+ const cur=msgs(c,S[si],si),upto=S.slice(0,si+1).map((s,i)=>({lab:s.lab,m:msgs(c,s,i)}));
+ const row=m=>`<div class="mx"><span class="ar">${m.d==="out"?"→":m.d==="in"?"←":"●"}</span><span class="sy" style="--c:${SY[m.sys][1]}">${L(SY[m.sys][0])}</span><div class="mt"><b>${m.res}</b><small>${L(m.n)}</small></div><span class="stt st-${m.st}">${L(STX[m.st])}</span></div>`;
+ const cnt={};upto.forEach(g=>g.m.forEach(m=>{if(m.sys==="loc")return;const k=m.sys;cnt[k]=cnt[k]||{n:0,h:0};m.st==="held"?cnt[k].h++:cnt[k].n++}));
+ const body=dxAll?upto.map(g=>`<p class="dxg">${L(g.lab)}</p>${g.m.map(row).join("")}`).join(""):cur.map(row).join("");
+ $("dx").innerHTML=`<div class="dxh"><b>${L(["National data exchange","জাতীয় তথ্য বিনিময়"])}</b><small>HL7 FHIR R4 · OpenHIM</small><div class="seg"><button data-dx="0" aria-pressed="${!dxAll}">${L(["This step","এই ধাপ"])}</button><button data-dx="1" aria-pressed="${dxAll}">${L(["Whole case","পুরো কেস"])}</button></div></div>
+ <div class="dxs">${Object.entries(cnt).map(([k,v])=>`<span class="sy" style="--c:${SY[k][1]}">${L(SY[k][0])} · ${v.n}${v.h?` <i>+ ${v.h} ${L(["withheld","আটকে রাখা"])}</i>`:""}</span>`).join("")||`<span class="dxe">${L(["Nothing has left the device yet","এখনো কিছু ডিভাইসের বাইরে যায়নি"])}</span>`}</div>
+ <div class="dxl">${body||`<p class="dxe">${L(["No exchange at this step","এই ধাপে কোনো বিনিময় নেই"])}</p>`}</div>
+ <details id="dxj"${dxJson?" open":""}><summary>${L(["Show the FHIR resource for this step (sample JSON)","এই ধাপের FHIR রিসোর্স দেখুন (নমুনা JSON)"])}</summary><pre>${esc(JSON.stringify(fhir(c,S[si],si),null,2))}</pre></details>
+ <p class="dxn">${L(["Designed for the national SHR and DHIS2; in this demo the exchange is simulated with sample identifiers. DHIS2 and DGFP receive monthly counts, never names. Data element names are samples, to be mapped with DGHS MIS.","জাতীয় SHR ও DHIS2-এর জন্য নকশা করা; এই ডেমোতে নমুনা আইডি দিয়ে বিনিময় দেখানো হয়েছে। DHIS2 ও DGFP প্রতি মাসে শুধু সংখ্যা পায়, কখনো নাম নয়। ডেটা এলিমেন্টের নামগুলো নমুনা, DGHS MIS-এর সাথে মিলিয়ে চূড়ান্ত হবে।"])}</p>`;
+ return cur;
+}
+
+/* ---------- Age-matched photos for the life-course journey ---------- */
+const JPH=["ph-girl","ph-adolescent","ph-young","ph-mother","ph-woman42","ph-midlife"];
+C.find(c=>c.journey).stops.forEach((p,i)=>p.ph=JPH[i]);
+function render(){
+ const c=C[ci],S=steps(c);si=Math.max(0,Math.min(si,S.length-1));const s=S[si];
+ if(s.close||(c.journey&&si===S.length-1))done.add(c.n);
+ $("cases").innerHTML=C.map((k,i)=>`<button class="case ${i===ci?"on":""} ${done.has(k.n)?"done":""}" data-i="${i}"><span class="n">${i+1}</span><span><b>${L(k.t)}</b><small>${L(STAGES[k.st])}${k.journey?L([" → all stages"," → সব পর্যায়"]):""}</small></span><i class="dot ${fl[k.flag||"g"][2]}"></i></button>`).join("");
+ $("steps").innerHTML=S.map((x,i)=>`<button data-s="${i}" class="${i===si?"on":i<si?"past":""}">${L(x.lab)}</button>`).join("");
+ $("ah").innerHTML=s.ah;$("pb").innerHTML=s.ph;$("pb").scrollTop=0;
+ $("say").innerHTML=`<b>${F(["Presenter note · case {c}, step {s} of {n}","উপস্থাপকের নোট · কেস {c}, ধাপ {s}/{n}"],{c:ci+1,s:si+1,n:S.length})}</b>${L(s.say)}`;
+ $("lvh").innerHTML=`<i class="dot d-b"></i><b>${L(s.lh[0])}</b><small>${L(s.lh[1])}</small>`;$("lvb").innerHTML=s.lb;
+ const mm=dxRender(c,S),on=[...s.sys];if(mm.some(m=>m.sys==="shr"&&m.st!=="held"))on.push(7);if(mm.some(m=>(m.sys==="dhis"||m.sys==="dgfp")&&m.st!=="held"))on.push(8);
+ $("sys").innerHTML=`<b>${L(["Linked systems:","সংযুক্ত ব্যবস্থা:"])}</b>`+SYS.map((x,i)=>`<span class="${on.includes(i)?"on":""}">${L(x)}</span>`).join('<i>→</i>');
+ const k=c.journey?c.stops[si].k:c.kits[0],jp=c.journey?c.stops[si]:null;
+ $("media").innerHTML=`<figure><img src="assets/${jp?jp.ph:c.photo}.jpg" alt="${L(c.t)}"><figcaption>${jp?`${L(["Age","বয়স"])} ${jp.a} · ${L(STAGES[jp.s])} · ${L(["illustrative photo","প্রতীকী ছবি"])}`:L(c.t)}</figcaption></figure><figure><img src="assets/kit-${k}.jpg" alt="${KITS[k][1]} kit"><figcaption>${KITS[k][0]} · ${kitsub(k)}</figcaption></figure>`;
+ $("next").textContent=L(si===S.length-1?(ci<C.length-1?["Next case →","পরবর্তী কেস →"]:["Restart","আবার শুরু"]):["Next step →","পরবর্তী ধাপ →"]);
+ $("net").textContent=si===S.length-1?L(["Synced ✓","সিঙ্ক হয়েছে ✓"]):F(["Offline · {q} queued","অফলাইন · {q}টি অপেক্ষমাণ"],{q:si+1});
+ dash();numerals(document.body);
+}
+function go(d){const n=steps(C[ci]).length;if(d>0&&si===n-1){ci=(ci+1)%C.length;si=0}else if(d<0&&si===0&&ci>0){ci--;si=steps(C[ci]).length-1}else si=Math.max(0,Math.min(n-1,si+d));render()}
+
+const BASE=[[1840,212,164],[2210,268,190],[3120,341,226],[2060,233,160],[1470,190,118]];
+const OD=[["SK-2291",4,["Medicine OPD, district","মেডিসিন বহির্বিভাগ, জেলা"],"19",["Rahima · 2 calls; supervisor alerted","রহিমা · ২ বার কল; সুপারভাইজারকে জানানো হয়েছে"]],["SK-1876",1,["AFHC, UHC","কৈশোরবান্ধব কর্নার, উপজেলা"],"11",["Nasrin · home visit Thursday","নাসরিন · বৃহস্পতিবার বাড়ি পরিদর্শন"]],["SK-3310",3,["Colposcopy, Feni DH","কলপোস্কোপি, ফেনী জেলা হাসপাতাল"],"9",["Nasrin · transport voucher issued","নাসরিন · যাতায়াত ভাউচার দেওয়া হয়েছে"]],["SK-0954",0,["Nutrition corner, UHC","পুষ্টি কর্নার, উপজেলা"],"8",["Selina · caregiver called","সেলিনা · অভিভাবককে কল করা হয়েছে"]]];
+function dash(){
+ const add=[0,0,0,0,0];C.forEach(c=>{if(done.has(c.n)&&!c.journey)add[c.st]++});
+ const B=BASE.map((b,i)=>[b[0],b[1]+add[i],b[2]+add[i]]);
+ const en=B.reduce((a,b)=>a+b[0],0),rf=B.reduce((a,b)=>a+b[1],0),cp=B.reduce((a,b)=>a+b[2],0);
+ $("tiles").innerHTML=[[en.toLocaleString("en-US"),["girls and women enrolled","নিবন্ধিত কন্যাশিশু ও নারী"]],[rf,["priority referrals","অগ্রাধিকার রেফারেল"]],[Math.round(cp/rf*100)+"%",["completed with a care plan (target 70%)","পরিচর্যা পরিকল্পনাসহ সম্পন্ন (লক্ষ্য ৭০%)"]],[14,["overdue past time limit, each with an owner","সময়সীমা পেরোনো, প্রতিটির দায়িত্বপ্রাপ্ত আছেন"]]].map(([b,s])=>`<div class="tile"><b>${b}</b><span>${L(s)}</span></div>`).join("");
+ $("bars").innerHTML=B.map((b,i)=>{const p=Math.round(b[2]/b[1]*100);return`<div class="bar"><span>${L(STAGES[i])}</span><div class="tr"><div class="fl" style="width:${p}%"></div></div><em>${p}%</em></div>`}).join("");
+ const live=C.filter(c=>done.has(c.n)&&!c.journey).map(c=>[sid(c),c.st,c.to,"0",[`<span class="ok">Closed in demo</span> · ${wn(c)}`,`<span class="ok">ডেমোতে সম্পন্ন</span> · ${wn(c)}`]]);
+ $("od").innerHTML=[...live,...OD].map(r=>`<tr><td>${r[0]}</td><td>${L(STAGES[r[1]])}</td><td>${L(r[2])}</td><td class="r">${r[3]}</td><td>${L(r[4])}</td></tr>`).join("");
+}
+
+function setLang(l){lang=l;try{localStorage.setItem("shokhi-lang",l)}catch(e){}statics();render()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.l){setLang(b.dataset.l)}
+ else if(b.id==="lt"){setLang(lang==="bn"?"en":"bn")}
+ else if(b.dataset.i!=null){ci=+b.dataset.i;si=0;render()}
+ else if(b.dataset.s!=null){si=+b.dataset.s;render()}
+ else if(b.dataset.j!=null){si=+b.dataset.j;render()}
+ else if(b.dataset.dx!=null){dxAll=b.dataset.dx==="1";render()}
+ else if(b.id==="next")go(1);else if(b.id==="prev")go(-1);
+ else if(b.classList.contains("act"))go(1);});
+document.addEventListener("toggle",e=>{if(e.target.id==="dxj")dxJson=e.target.open},true);
+document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea"))return;
+ if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);
+ else if(e.key==="ArrowDown"){ci=(ci+1)%C.length;si=0;render();e.preventDefault()}
+ else if(e.key==="ArrowUp"){ci=(ci-1+C.length)%C.length;si=0;render();e.preventDefault()}});
+statics();render();
+}
+</script>
+</body>
+</html>
